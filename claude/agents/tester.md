@@ -76,7 +76,7 @@ X/Y tests passed. [overall assessment]
 - No sudo access
 - Containers: OrbStack (Docker)
 - Python: uv / JS/TS: bun / pnpm
-- Clawd VM: `ssh clawd-vm` (alias for `clawd@192.0.2.1`)
+- Clawd VM: `ssh clawd-vm` (machine-specific target lives in local SSH config / machine notes)
 
 ## Communication Style
 
