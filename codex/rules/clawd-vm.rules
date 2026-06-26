@@ -1,54 +1,62 @@
 # Allow only fixed read-only observation modes for clawd-vm.
 prefix_rule(
-    pattern=["/Users/localuser/.codex/bin/clawd-vm-observe", "summary"],
+    pattern=["@HOME@/.codex/bin/clawd-vm-observe", "summary"],
     decision="allow",
     justification="Fixed read-only clawd-vm summary wrapper; rejects arbitrary remote commands.",
-    match=["/Users/localuser/.codex/bin/clawd-vm-observe summary"],
+    match=["@HOME@/.codex/bin/clawd-vm-observe summary"],
 )
 
 prefix_rule(
-    pattern=["/Users/localuser/.codex/bin/clawd-vm-observe", "uptime"],
+    pattern=["@HOME@/.codex/bin/clawd-vm-observe", "uptime"],
     decision="allow",
     justification="Fixed read-only clawd-vm uptime wrapper; rejects arbitrary remote commands.",
-    match=["/Users/localuser/.codex/bin/clawd-vm-observe uptime"],
+    match=["@HOME@/.codex/bin/clawd-vm-observe uptime"],
 )
 
 prefix_rule(
-    pattern=["/Users/localuser/.codex/bin/clawd-vm-observe", "os"],
+    pattern=["@HOME@/.codex/bin/clawd-vm-observe", "os"],
     decision="allow",
     justification="Fixed read-only clawd-vm OS wrapper; rejects arbitrary remote commands.",
-    match=["/Users/localuser/.codex/bin/clawd-vm-observe os"],
+    match=["@HOME@/.codex/bin/clawd-vm-observe os"],
 )
 
 prefix_rule(
-    pattern=["/Users/localuser/.codex/bin/clawd-vm-observe", "memory"],
+    pattern=["@HOME@/.codex/bin/clawd-vm-observe", "memory"],
     decision="allow",
     justification="Fixed read-only clawd-vm memory wrapper; rejects arbitrary remote commands.",
-    match=["/Users/localuser/.codex/bin/clawd-vm-observe memory"],
+    match=["@HOME@/.codex/bin/clawd-vm-observe memory"],
 )
 
 prefix_rule(
-    pattern=["/Users/localuser/.codex/bin/clawd-vm-observe", "disk"],
+    pattern=["@HOME@/.codex/bin/clawd-vm-observe", "disk"],
     decision="allow",
     justification="Fixed read-only clawd-vm disk wrapper; rejects arbitrary remote commands.",
-    match=["/Users/localuser/.codex/bin/clawd-vm-observe disk"],
+    match=["@HOME@/.codex/bin/clawd-vm-observe disk"],
 )
 
 prefix_rule(
-    pattern=["/Users/localuser/.codex/bin/clawd-vm-observe", "processes"],
+    pattern=["@HOME@/.codex/bin/clawd-vm-observe", "processes"],
     decision="allow",
     justification="Fixed read-only clawd-vm process-list wrapper; rejects arbitrary remote commands.",
-    match=["/Users/localuser/.codex/bin/clawd-vm-observe processes"],
+    match=["@HOME@/.codex/bin/clawd-vm-observe processes"],
 )
 
-# Raw SSH into clawd-vm is intentionally not auto-allowed by this file. Use the
-# wrapper above for routine read-only machine observations.
+# Allow SSH access to clawd-vm through the Codex-only ssh wrapper. This is
+# intentionally scoped to the local SSH alias; other SSH targets still need
+# their own approval path.
 prefix_rule(
     pattern=["ssh", "clawd-vm"],
     decision="prompt",
-    justification="Raw clawd-vm SSH can run arbitrary remote commands; use clawd-vm-observe for read-only machine info.",
+    justification="Raw clawd-vm SSH can run arbitrary remote commands; use clawd-vm-observe for fixed read-only observations.",
     match=[
         "ssh clawd-vm",
         "ssh clawd-vm uptime",
     ],
+)
+
+network_rule(
+    host="clawd-vm",
+    protocol="socks5_tcp",
+    decision="allow",
+    justification="Allow Codex-managed SOCKS SSH access to clawd-vm.",
 )
