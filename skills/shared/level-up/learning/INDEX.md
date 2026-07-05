@@ -4,7 +4,8 @@
 
 | Topic | Status | Evidence | Updated | File |
 | --- | --- | --- | --- | --- |
-| Implementation loop / debrief mode | mastered | 航空框架 debrief 5/5 全對：risk-triggered、during notes 原則、規範 vs hook、threat model（defer vs non-goal）、heredoc 收件人判準。自推「提議便宜所以線劃在提議」。**報告要拆 level，不可一次倒完。** | 2026-07-05 | topics/implementation-understanding-loop.md |
+| gu-log editorial presentation preflight | mastered | C3 米其林餐廳框架，L1–L6 MCQ 6/6 全對；三 open questions 全拍板（sans-first／標題下小卡／全進抽屜＋TOC 細線）。品味規則：卡片質感>裸文字、UI 不用 emoji 用 SVG icon、小字要配緊行高。 | 2026-07-05 | topics/gu-log-editorial-presentation.md |
+| Implementation loop / debrief mode | mastered | 航空框架 debrief 5/5 全對＋preflight 盲測 2/2（四象限、風險觸發）；七項決策確認與 shipped 全吻合，重量分配由 preflight 顯式化。**報告要拆 level，不可一次倒完。** | 2026-07-05 | topics/implementation-understanding-loop.md |
 | html-artifacts vs html-explainer 分工 | mastered | A2 楓之谷商店街類比，3/3 MCQ 全對：work artifact vs 教學配方、description 路由、品名搶字眼病灶。自述已熟 agent skills 觸發機制。 | 2026-07-04 | topics/html-duo.md |
 | Transcript 研究決策關 | mastered | A2 Vainglory shotcaller；決策走廊（分支/arbitrage/marker/helpers/新skill/出兵）。L1-L6 全通收關，成果：gu-log PR #541、arbitrage 門檻、helper 三件裝。 | 2026-07-04 | topics/transcript-study-decisions.md |
 | gu-log 大掃除回放 | learning | A1 Vainglory 深夜排位場；追劇+實戰 BOSS 關（#538 merge 等）；depth 3。剛開課。 | 2026-07-03 | topics/gu-log-cleanup-replay.md |
