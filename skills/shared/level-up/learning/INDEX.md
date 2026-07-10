@@ -4,7 +4,7 @@
 
 | Topic | Status | Evidence | Updated | File |
 | --- | --- | --- | --- | --- |
-| Skill 規則堆積學 | learning | A2 老楓道具欄大掃除；5 關、每關一個真實修繕決策；Level 0 完成剛開課。 | 2026-07-10 | topics/skill-rule-hygiene.md |
+| Skill 規則堆積學 | mastered | 老楓道具欄類比。讀者入口判準、使用頻率分層、事故≠規則、description 觸發面全數一次通過（含綜合驗收）；四個真實修繕決策全拍板並 shipped。 | 2026-07-10 | topics/skill-rule-hygiene.md |
 | gu-log editorial presentation preflight | mastered | 米其林餐廳框架。三 open questions 全拍板（sans-first／標題下小卡／全進抽屜＋TOC 細線）。品味規則：卡片質感>裸文字、UI 不用 emoji 用 SVG icon、小字要配緊行高。 | 2026-07-05 | topics/gu-log-editorial-presentation.md |
 | Implementation loop / debrief mode | mastered | 航空框架。已掌握四象限、風險觸發(看決策不看 diff 大小)、during notes 只記保守假設、heredoc 看收件人。七項決策與 shipped 全吻合。**報告要拆 level，不可一次倒完。** | 2026-07-05 | topics/implementation-understanding-loop.md |
 | html-artifacts vs html-explainer 分工 | mastered | 楓之谷商店街類比。已分清 work artifact vs 教學配方、description 路由、品名搶字眼病灶。判決 SEPARATE。自述已熟 agent skills 觸發機制。 | 2026-07-04 | topics/html-duo.md |
