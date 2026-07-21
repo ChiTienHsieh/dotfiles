@@ -4,6 +4,10 @@
 
 | Topic | Status | Evidence | Updated | File |
 | --- | --- | --- | --- | --- |
+| Dotfiles cross-session message guard debrief | mastered | 能區分完整 push boundary，拍板 fresh-read/fail-closed contract、atomic commits 與 full-range final review gate。 | 2026-07-22 | topics/dotfiles-cross-session-message-guard.md |
+| gu-log rebrand Git history debrief | mastered | 能排除 rename churn、辨認 interface contracts，並選擇保留歷史且集中解衝突的 main→rebrand merge 策略。 | 2026-07-22 | topics/gu-log-rebrand-history-debrief.md |
+| Codex machine actor routing | mastered | 能區分 actor address、hook lifecycle、identity logic、shared policy 與 machine overlay；正確判斷未 trust hook 的行為並完成關鍵檔案 mapping。 | 2026-07-16 | topics/codex-machine-actor-routing.md |
+| gu-log editorial taste | mastered | 能把不自然讀感拆成 source-first、explanation budget、單一中央矛盾、MoguNote 邊界與單一核心比喻，並據此判定 SP-256 應全文重寫。 | 2026-07-16 | topics/gu-log-editorial-taste.md |
 | Skill 規則堆積學 | mastered | 老楓道具欄類比。讀者入口判準、使用頻率分層、事故≠規則、description 觸發面全數一次通過（含綜合驗收）；四個真實修繕決策全拍板並 shipped。 | 2026-07-10 | topics/skill-rule-hygiene.md |
 | gu-log editorial presentation preflight | mastered | 米其林餐廳框架。三 open questions 全拍板（sans-first／標題下小卡／全進抽屜＋TOC 細線）。品味規則：卡片質感>裸文字、UI 不用 emoji 用 SVG icon、小字要配緊行高。 | 2026-07-05 | topics/gu-log-editorial-presentation.md |
 | Implementation loop / debrief mode | mastered | 航空框架。已掌握四象限、風險觸發(看決策不看 diff 大小)、during notes 只記保守假設、heredoc 看收件人。七項決策與 shipped 全吻合。**報告要拆 level，不可一次倒完。** | 2026-07-05 | topics/implementation-understanding-loop.md |
