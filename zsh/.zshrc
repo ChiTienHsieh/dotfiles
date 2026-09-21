@@ -126,18 +126,9 @@ export NODE_EXTRA_CA_CERTS="$HOMEBREW_PREFIX/etc/ca-certificates/cert.pem"
 # -----------------------------------------------------------------------------
 zmodload zsh/datetime
 
-# User display name + color (fallback: %n in white)
-case $USER in
-    localuser)  _u='%F{117}localuser%f' ;;
-    shroom) _u='%F{183}Shroom%f' ;;
-    *)      _u='%F{white}%n%f' ;;
-esac
-
-# Host display name + color (fallback: %m in white)
-case $(hostname -s) in
-    local-mac*) _h='%F{111}MacAir%f' ;;
-    *)       _h='%F{white}%m%f' ;;
-esac
+# Use the current account and host instead of storing their names.
+_u='%F{117}%n%f'
+_h='%F{111}%m%f'
 
 PROMPT="${_u} ${_h} %F{180}%1~%f \$ "
 
