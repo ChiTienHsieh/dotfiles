@@ -117,6 +117,40 @@ backup_and_copy() {
     echo "  Copied: $dest"
 }
 
+seed_copy() {
+    local src="$1"
+    local dest="$2"
+
+    # For configs an app rewrites from its own UI (e.g. Zed): copy the repo
+    # version once as a starting point, then leave the live file alone so UI
+    # edits never dirty the dotfiles checkout. A leftover dotfiles symlink is
+    # turned into a real file holding whatever it currently points at, so the
+    # live settings survive the migration. Snapshots back into the repo are a
+    # deliberate PR, not a side effect.
+    if [ ! -e "$src" ]; then
+        echo "  ERROR: seed source missing: $src" >&2
+        return 1
+    fi
+
+    mkdir -p "$(dirname "$dest")"
+
+    # A dangling link holds no content; drop it and seed fresh.
+    if [ -L "$dest" ] && [ ! -e "$dest" ]; then
+        rm "$dest"
+    fi
+
+    if [ -L "$dest" ]; then
+        cp -L "$dest" "$dest.tmp"
+        mv -f "$dest.tmp" "$dest"
+        echo "  Unlinked (kept live content): $dest"
+    elif [ -e "$dest" ]; then
+        echo "  Kept existing: $dest"
+    else
+        cp "$src" "$dest"
+        echo "  Seeded: $dest"
+    fi
+}
+
 is_real_machine_notes() {
     local path="$1"
     [ -f "$path" ] && [ ! -L "$path" ] && ! grep -q '<!-- machine-md-redirect -->' "$path"
@@ -174,7 +208,7 @@ lines = text.splitlines()
 filtered = []
 skip = False
 for line in lines:
-    if re.match(r"^\[permissions\.workspace-(?:local-vm|localuser)(?:\.network)?\]$", line):
+    if re.match(r"^\[permissions\.workspace-local-vm(?:\.network)?\]$", line):
         skip = True
         continue
     if skip and re.match(r"^\[.*\]$", line):
@@ -186,7 +220,7 @@ text = "\n".join(filtered).rstrip() + "\n"
 if re.search(r"^default_permissions\s*=", text, flags=re.MULTILINE):
     text = re.sub(
         r"^default_permissions\s*=.*$",
-        'default_permissions = "workspace-localuser"',
+        'default_permissions = "workspace-local-vm"',
         text,
         count=1,
         flags=re.MULTILINE,
@@ -195,9 +229,9 @@ else:
     marker = re.search(r"^approvals_reviewer\s*=.*$", text, flags=re.MULTILINE)
     if marker:
         insert_at = marker.end()
-        text = text[:insert_at] + '\ndefault_permissions = "workspace-localuser"' + text[insert_at:]
+        text = text[:insert_at] + '\ndefault_permissions = "workspace-local-vm"' + text[insert_at:]
     else:
-        text = 'default_permissions = "workspace-localuser"\n' + text
+        text = 'default_permissions = "workspace-local-vm"\n' + text
 
 features = re.search(r"^\[features\]\n(?P<body>(?:^[^\[].*\n?)*)", text, flags=re.MULTILINE)
 if features:
@@ -209,11 +243,11 @@ else:
     text = text.rstrip() + "\n\n[features]\nnetwork_proxy = true\n"
 
 block = f"""
-[permissions.workspace-localuser]
+[permissions.workspace-local-vm]
 description = "Workspace-write with clawd-vm SSH access."
 extends = ":workspace"
 
-[permissions.workspace-localuser.network]
+[permissions.workspace-local-vm.network]
 enabled = true
 mode = "limited"
 domains = {{ "clawd-vm" = "allow" }}
@@ -306,8 +340,8 @@ echo "[7/11] Installing other configurations..."
     --home "$HOME" --repo-root "$DOTFILES_DIR"
 backup_and_link "$DOTFILES_DIR/gh/.config/gh/config.yml" "$HOME/.config/gh/config.yml"
 backup_and_link "$DOTFILES_DIR/ghostty/config" "$HOME/Library/Application Support/com.mitchellh.ghostty/config"
-backup_and_link "$DOTFILES_DIR/zed/settings.json" "$HOME/.config/zed/settings.json"
-backup_and_link "$DOTFILES_DIR/zed/keymap.json" "$HOME/.config/zed/keymap.json"
+seed_copy "$DOTFILES_DIR/zed/settings.json" "$HOME/.config/zed/settings.json"
+seed_copy "$DOTFILES_DIR/zed/keymap.json" "$HOME/.config/zed/keymap.json"
 
 # Nvim (if submodule exists)
 if [ -d "$DOTFILES_DIR/nvim" ] && [ "$(ls -A "$DOTFILES_DIR/nvim" 2>/dev/null)" ]; then
@@ -413,7 +447,24 @@ fi
 mkdir -p "$HOME/.codex/rules"
 for rule in "$DOTFILES_DIR"/codex/rules/*.rules; do
     [ -f "$rule" ] || continue
-    backup_and_link "$rule" "$HOME/.codex/rules/$(basename "$rule")"
+    dest="$HOME/.codex/rules/$(basename "$rule")"
+    if [[ "$rule" == */clawd-vm.rules ]]; then
+        # Keep exact command paths: Codex rules do not expand shell variables.
+        rendered="$(mktemp "$HOME/.codex/rules/.render.XXXXXX")"
+        "$DOTFILES_PYTHON" - "$rule" "$rendered" <<'PYCODE'
+import json
+from pathlib import Path
+import sys
+
+source, target = map(Path, sys.argv[1:])
+home = json.dumps(str(Path.home()), ensure_ascii=False)[1:-1]
+target.write_text(source.read_text().replace("@HOME@", home))
+PYCODE
+        backup_and_copy "$rendered" "$dest"
+        rm "$rendered"
+    else
+        backup_and_link "$rule" "$dest"
+    fi
 done
 # NOTE: codex/skills/.system was removed from the repo — codex-cli manages and
 # updates its own system skills under ~/.codex/skills/.system; vendoring a
