@@ -1,0 +1,6 @@
+{
+  "name": "localuser-mods",
+  "owner": { "name": "localuser" },
+  "description": "localuser 自己用的 Claude Code mods",
+  "plugins": [{ "name": "tempo", "source": "./tempo" }]
+}
