@@ -12,6 +12,12 @@ on:
   # zizmor flags every pull_request_target workflow. This one is deliberate:
   # the trigger is what keeps the credential out of reach, and the jobs treat
   # the pull request as data.
+  #
+  # Since 2026-12-02 GitHub blocks pull_request_target in public repositories
+  # unless an Actions policy allows it: every run then ends in "Startup failure"
+  # and cannot be re-run. The repository policy "Allow pull_request_target for
+  # AI review" (Settings > Actions > Policies) allows it for this file only;
+  # only the repository owner can change it.
   pull_request_target: # zizmor: ignore[dangerous-triggers]
     types:
       - opened
