@@ -122,6 +122,16 @@ class SyncMainCheckoutTests(unittest.TestCase):
         self.assertEqual((self.home / "zed.json").read_text(), "v2\n")
         self.assertEqual((self.home / "README").read_text(), "mine\n")
 
+    def test_staged_content_is_never_thrown_away(self):
+        (self.home / "zed.json").write_text("staged-only-value\n")
+        self.git(self.home, "add", "zed.json")
+        (self.home / "zed.json").write_text("v2\n")
+        self.land_on_main("zed.json", "v2\n")
+        result = self.sync()
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(self.git(self.home, "show", ":zed.json"), "staged-only-value")
+        self.assertEqual((self.home / "zed.json").read_text(), "v2\n")
+
     def test_non_ascii_file_name_is_restored(self):
         self.commit(self.other, "設定.json", "v1\n")
         self.git(self.other, "push", "-q", "origin", "main")
