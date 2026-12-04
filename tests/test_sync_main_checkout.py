@@ -122,6 +122,22 @@ class SyncMainCheckoutTests(unittest.TestCase):
         self.assertEqual((self.home / "zed.json").read_text(), "v2\n")
         self.assertEqual((self.home / "README").read_text(), "mine\n")
 
+    def test_blocked_merge_keeps_the_executable_bit(self):
+        self.commit(self.other, "run.sh", "echo hi\n")
+        self.git(self.other, "push", "-q", "origin", "main")
+        self.git(self.home, "pull", "-q", "--no-rebase", "origin", "main")
+        (self.home / "run.sh").chmod(0o755)            # made executable locally
+        (self.home / "README").write_text("mine\n")    # conflicts with main below
+        (self.other / "run.sh").chmod(0o755)
+        self.git(self.other, "pull", "-q", "--no-rebase", "origin", "main")
+        self.git(self.other, "commit", "-qam", "chmod run.sh")
+        self.git(self.other, "push", "-q", "origin", "main")
+        self.land_on_main("README", "theirs\n")
+        result = self.sync()
+        self.assertEqual(result.returncode, 1)
+        self.assertTrue(os.access(self.home / "run.sh", os.X_OK))
+        self.assertEqual((self.home / "README").read_text(), "mine\n")
+
     def test_staged_content_is_never_thrown_away(self):
         (self.home / "zed.json").write_text("staged-only-value\n")
         self.git(self.home, "add", "zed.json")

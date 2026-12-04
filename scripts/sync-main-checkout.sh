@@ -39,10 +39,10 @@ done < <(git diff -z --name-only)
 
 # 用 merge --ff-only 而不是 pull：不會再 fetch 一次，也不受 ~/.gitconfig 的 pull.rebase=true 影響（rebase 模式只要有 dirty 檔就整個拒絕）
 if ! git merge --quiet --ff-only "$target"; then
-    # 剛才還原的檔放回比對時那份內容，使用中的設定不會退回舊版
+    # 剛才還原的檔放回比對時那一版（內容和執行權限），使用中的設定不會退回舊版
     for f in ${restored[@]+"${restored[@]}"}; do
         if git cat-file -e "$target:$f" 2>/dev/null; then
-            git show "$target:$f" >"$f"
+            git restore --source="$target" --worktree -- "$f"
         else
             rm -f -- "$f"
         fi
