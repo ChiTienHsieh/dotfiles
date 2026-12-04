@@ -132,6 +132,16 @@ class SyncMainCheckoutTests(unittest.TestCase):
         self.assertEqual(self.git(self.home, "show", ":zed.json"), "staged-only-value")
         self.assertEqual((self.home / "zed.json").read_text(), "v2\n")
 
+    def test_unpushed_commit_on_main_stops_before_touching_files(self):
+        self.commit(self.home, "zed.json", "local-unpushed\n")
+        (self.home / "zed.json").write_text("v1\n")   # back to what origin/main has
+        before = self.head()
+        result = self.sync()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("還沒 push", result.stderr)
+        self.assertEqual(self.head(), before)
+        self.assertEqual((self.home / "zed.json").read_text(), "v1\n")
+
     def test_non_ascii_file_name_is_restored(self):
         self.commit(self.other, "設定.json", "v1\n")
         self.git(self.other, "push", "-q", "origin", "main")
