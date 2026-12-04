@@ -24,6 +24,7 @@ if [ "$branch" != main ]; then
     git switch --quiet main || stop "Git 拒絕切回 main（原因在上面：dirty 檔衝突，或 main 在別的 worktree）"
     printf '從 %s 切回 main；那邊還沒合併的改動暫時不生效\n' "$where"
 fi
+git merge-base --is-ancestor HEAD "$target" || stop "main 有還沒 push 的 commit，不能直接快轉到 origin/main"
 
 # 使用者從 app 改的檔，收進 main 的 PR 合併後，內容已經跟 origin/main 一樣，Git 卻還是會擋合併：還原它們。
 # 只動沒有 stage 的檔：index 裡另有一份不同的內容時不碰，讓合併擋下來
@@ -46,6 +47,6 @@ if ! git merge --quiet --ff-only "$target"; then
             rm -f -- "$f"
         fi
     done
-    stop "合併被擋（原因在上面：dirty 檔跟新的 main 衝突，或 main 有還沒 push 的 commit）"
+    stop "合併被擋（原因在上面：dirty 檔跟新的 main 衝突）"
 fi
 printf '主 checkout 已經跟上 origin/main（%s）\n' "$(git rev-parse --short "$target")"
