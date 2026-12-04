@@ -48,6 +48,7 @@
       "Bash(~/dotfiles/skills/shared/tmux-orchestration/scripts/tmux-read:*)"
     ],
     "deny": [
+      "AskUserQuestion",
       "NotebookEdit",
       "Read(./.env)",
       "Read(./.env.*)",
