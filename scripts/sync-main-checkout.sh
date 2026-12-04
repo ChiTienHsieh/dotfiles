@@ -23,15 +23,16 @@ if [ "$branch" != main ]; then
     printf '從 %s 切回 main；那邊還沒合併的改動暫時不生效\n' "$where"
 fi
 
-# 使用者從 app 改的檔，收進 main 的 PR 合併後，內容已經跟 origin/main 一樣，Git 卻還是會擋 pull：還原它們
+# 使用者從 app 改的檔，收進 main 的 PR 合併後，內容已經跟 origin/main 一樣，Git 卻還是會擋 pull：還原它們。
+# 只動沒有 stage 的檔：index 裡另有一份不同的內容時不碰，讓 pull 擋下來
 restored=()
 while IFS= read -r -d '' f; do
-    if git diff --quiet origin/main -- "$f"; then
-        git restore --staged --worktree -- "$f"
+    if git diff --cached --quiet -- "$f" && git diff --quiet origin/main -- "$f"; then
+        git restore --worktree -- "$f"
         restored+=("$f")
         printf '%s 已經跟 origin/main 一樣，還原後再 pull\n' "$f"
     fi
-done < <(git diff -z --name-only HEAD)
+done < <(git diff -z --name-only)
 
 # ~/.gitconfig 設了 pull.rebase=true，rebase 模式只要有 dirty 檔就整個拒絕，所以一定要 --no-rebase
 if ! git pull --quiet --ff-only --no-rebase origin main; then
