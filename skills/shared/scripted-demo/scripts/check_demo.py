@@ -24,8 +24,6 @@ import re
 import sys
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright
-
 from inline_player import TAG, player_script
 
 SIZES = [(1600, 1000), (1280, 800), (1024, 640)]
@@ -139,21 +137,31 @@ def check_frame(p):
     return errs
 
 
-def js_problem(msg):
-    if "replaceState" in msg or "pushState" in msg:
-        msg += "（預覽的網址是 about:srcdoc，history 改網址會丟錯：用 try/catch 包起來，或不要改網址）"
-    return f"JavaScript 錯誤：{msg}"
+def preview_srcdoc(html):
+    """要放進預覽沙盒的 HTML：播放器塞進去，沙盒的限制插在最前面"""
+    # 交付的單一檔會把播放器塞進去（inline_player.py），這裡先照做，.src.html 也能檢查
+    html = TAG.sub(lambda _: player_script(), html)
+    # 插在 <head> 裡最前面；沒有 <head> 就插在 <!doctype> 後面，免得頁面掉進 quirks mode
+    head = re.search(r"<head(\s[^>]*)?>", html, re.IGNORECASE) or re.match(r"\s*<!doctype[^>]*>", html, re.IGNORECASE)
+    at = head.end() if head else 0
+    return html[:at] + PREVIEW_SHIM + html[at:]
+
+
+def preview_message(e):
+    """把沙盒裡記下的一筆錯誤（{kind, msg, uri}）寫成給人看的說明"""
+    if e["kind"] == "js":
+        msg = f"JavaScript 錯誤：{e['msg']}"
+        if "replaceState" in e["msg"] or "pushState" in e["msg"]:
+            msg += "（預覽的網址是 about:srcdoc，history 改網址會丟錯：用 try/catch 包起來，或不要改網址）"
+        return msg
+    if e["uri"].startswith("blob-request"):
+        return "用到 URL.createObjectURL 做的網址，預覽裡讀不到：圖片、字型改成內嵌的 data: 網址"
+    return f"預覽擋掉了外部檔案 {e['uri'] or '（inline）'}（{e['msg']}）：圖片、字型、script、CSS 都要內嵌進 HTML"
 
 
 def preview_problems(browser, html_path, size, dark):
     """放進仿 Claude app 預覽的沙盒逐格跑一遍，回傳問題清單"""
-    # 交付的單一檔會把播放器塞進去（inline_player.py），這裡先照做，.src.html 也能檢查
-    html = TAG.sub(lambda _: player_script(), html_path.read_text(encoding="utf-8"))
-    # 插在 <head> 裡最前面；沒有 <head> 就插在 <!doctype> 後面，免得頁面掉進 quirks mode
-    head = re.search(r"<head(\s[^>]*)?>", html, re.IGNORECASE) or re.match(r"\s*<!doctype[^>]*>", html, re.IGNORECASE)
-    at = head.end() if head else 0
-    srcdoc = html[:at] + PREVIEW_SHIM + html[at:]
-
+    srcdoc = preview_srcdoc(html_path.read_text(encoding="utf-8"))
     page = browser.new_page(viewport={"width": size[0], "height": size[1]})
     page.route("**/*", lambda route: route.fulfill(content_type="text/html", body=PREVIEW_PAGE)
                if route.request.url == PREVIEW_URL else route.abort())
@@ -171,17 +179,13 @@ def preview_problems(browser, html_path, size, dark):
             try:
                 frame.evaluate("i => window.__scriptedDemo.goTo(i, {instant: true})", i)
             except Exception as err:  # render 丟的錯會直接傳回這裡，不會進 __previewErrors
-                problems.append(js_problem(f"第 {i} 格：{str(err).splitlines()[0].removeprefix('Frame.evaluate: ')}"))
+                first = str(err).splitlines()[0].removeprefix("Frame.evaluate: ")
+                problems.append(preview_message({"kind": "js", "msg": f"第 {i} 格：{first}"}))
                 break
             page.wait_for_timeout(50)
         frame.evaluate("window.__scriptedDemo.stop()")
     for e in frame.evaluate("window.__previewErrors || []"):
-        if e["kind"] == "js":
-            msg = js_problem(e["msg"])
-        elif e["uri"].startswith("blob-request"):
-            msg = "用到 URL.createObjectURL 做的網址，預覽裡讀不到：圖片、字型改成內嵌的 data: 網址"
-        else:
-            msg = f"預覽擋掉了外部檔案 {e['uri'] or '（inline）'}（{e['msg']}）：圖片、字型、script、CSS 都要內嵌進 HTML"
+        msg = preview_message(e)
         if msg not in problems:
             problems.append(msg)
     page.close()
@@ -189,6 +193,9 @@ def preview_problems(browser, html_path, size, dark):
 
 
 def main():
+    # 在這裡才載入，測試不裝 Playwright 也能 import 這個檔、測上面那些不用瀏覽器的函式
+    from playwright.sync_api import sync_playwright
+
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("html", type=Path)
     ap.add_argument("--out", type=Path, help="截圖資料夾（預設：HTML 旁邊的 <檔名>-shots/）")
