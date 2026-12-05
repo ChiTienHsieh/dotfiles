@@ -12,22 +12,28 @@
 
   .player { height: 100%; max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column;
             border-radius: 18px; overflow: hidden; box-shadow: 0 20px 60px rgba(0, 0, 0, .45); background: #0f172a; }
-  /* 手機版：舞台本身就是手機螢幕，置中放在播放器外框裡，外面一圈深色邊框當手機外殼。
-     高度跟著視窗縮，最高 844px（一般手機的高度）；寬度固定 390px（一般手機的寬度） */
-  .device { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: center; padding: 14px 0; }
-  #stage { --bg: #fffaf3; --surface: #fff; --ink: #1f2937; --muted: #78716c; --line: #f1e4d6; --line-3: #d6c2ad;
-           --brand: #7c4a2d; --brand-ink: #fff; --sel: #7c4a2d; --sel-ink: #fff; --accent: #b45309; --accent-ink: #fff; --price: #92400e;
-           width: 390px; max-width: 100%; height: min(100%, 844px); border: 8px solid #1f2937; border-radius: 34px;
-           position: relative; overflow: hidden; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); }
+  /* 手機版：舞台是播放器外框裡放手機的那塊區域，本身不縮放（播放器用舞台的座標對準錨點）。
+     手機照真實大小排版：螢幕 390x844（一般手機的大小），加上 8px 外殼是 406x860；
+     再由下面的 fitPhone 算出 --k，整支等比例縮小。只縮高度的話，手機會被壓扁、內容被切掉 */
+  #stage { --k: 1; flex: 1; min-height: 0; position: relative; overflow: hidden;
+           display: flex; justify-content: center; align-items: center; }
+  .phone { flex: none; position: relative; width: calc(406px * var(--k)); height: calc(860px * var(--k)); }
+  .app { --bg: #fffaf3; --surface: #fff; --ink: #1f2937; --muted: #78716c; --line: #f1e4d6; --line-3: #d6c2ad;
+         --brand: #7c4a2d; --brand-ink: #fff; --sel: #7c4a2d; --sel-ink: #fff; --accent: #b45309; --accent-ink: #fff; --price: #92400e;
+         position: absolute; left: 0; top: 0; width: 406px; height: 860px; transform: scale(var(--k)); transform-origin: 0 0;
+         border: 8px solid #1f2937; border-radius: 42px; overflow: hidden; display: flex; flex-direction: column;
+         background: var(--bg); color: var(--ink); }
   [data-sd-theme="dark"] body, [data-sd-theme="dark"] .player { background: #eee8d5; }
   [data-sd-theme="dark"] .player { box-shadow: 0 20px 60px rgba(92, 72, 20, .28); }
-  [data-sd-theme="dark"] #stage { --bg: #282a36; --surface: #343746; --ink: #cecdda; --muted: #9ea9d2; --line: #44475a; --line-3: #6272a4;
-           --brand: #21222c; --brand-ink: #f8f8f2; --sel: #ffb86c; --sel-ink: #282a36; --accent: #ff79c6; --accent-ink: #282a36; --price: #ffb86c;
-           border-color: #93a1a1; color-scheme: dark; }
-  /* 觀眾自己用手機打開時，不用再畫一支手機：舞台直接滿版 */
-  @media (max-width: 520px) {
-    body { padding: 0; } .player { border-radius: 0; } .device { padding: 0; }
-    #stage { width: 100%; height: 100%; border: 0; border-radius: 0; }
+  [data-sd-theme="dark"] .app { --bg: #282a36; --surface: #343746; --ink: #cecdda; --muted: #9ea9d2; --line: #44475a; --line-3: #6272a4;
+         --brand: #21222c; --brand-ink: #f8f8f2; --sel: #ffb86c; --sel-ink: #282a36; --accent: #ff79c6; --accent-ink: #282a36; --price: #ffb86c;
+         border-color: #93a1a1; color-scheme: dark; }
+  /* 觀眾自己用手機打開時（視窗又窄又高），不用再畫一支手機：拿掉外殼和縮放，App 直接滿版。
+     又窄又矮的視窗（例如縮小的預覽窗格）照樣畫等比例的手機，才不會被壓扁 */
+  @media (max-width: 520px) and (max-aspect-ratio: 3/4) {
+    body { padding: 0; } .player { border-radius: 0; }
+    .phone { position: absolute; inset: 0; width: auto; height: auto; }
+    .app { width: 100%; height: 100%; border: 0; border-radius: 0; transform: none; }
   }
 
   .appbar { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: var(--brand); color: var(--brand-ink); }
@@ -55,8 +61,9 @@
 <body>
 
 <div class="player">
-<div class="device">
 <main id="stage">
+<div class="phone">
+<div class="app">
   <div class="appbar"><button class="back" data-demo="back" id="back" hidden>‹</button><b id="bar-title">茶語時光</b></div>
 
   <section class="screen" data-screen="menu">
@@ -85,8 +92,9 @@
   <section class="screen" data-screen="done" hidden>
     <div class="ticket" data-demo="ticket">取餐號碼<b>A031</b>做好會推播通知你</div>
   </section>
-</main>
 </div>
+</div>
+</main>
 <div id="tour-controls"></div>
 </div>
 
@@ -108,6 +116,17 @@
     stage.querySelector('#cart-name').textContent = s.drink ? NAMES[s.drink] : '';
     stage.querySelector('#cart-opts').textContent = SUGAR[s.sugar] + '・' + ICE[s.ice];
   }
+
+  // 手機照真實大小排版，再整支等比例縮小到放得進舞台（--k 最大 1，上下左右各留 14px）。
+  // 要寫在 ScriptedDemo.create 前面：視窗縮放時，ResizeObserver 照建立的順序通知，
+  // 先換好縮放比例，播放器才依新的位置重新對準
+  var stage = document.getElementById('stage');
+  function fitPhone() {
+    var k = Math.min(1, (stage.clientWidth - 28) / 406, (stage.clientHeight - 28) / 860);
+    stage.style.setProperty('--k', Math.max(k, 0.1));
+  }
+  fitPhone();
+  new ResizeObserver(fitPhone).observe(stage);
 
   var demo = ScriptedDemo.create({
     stage: '#stage',
@@ -141,7 +160,7 @@
     ]
   });
 
-  document.getElementById('stage').addEventListener('click', function (e) {
+  stage.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     var d = b.dataset;
     if (d.drink) demo.update({ screen: 'custom', drink: d.drink, sugar: 'full', ice: 'normal' });
