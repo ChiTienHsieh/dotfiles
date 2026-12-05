@@ -13,7 +13,7 @@
   - 按停止後，畫面回到導覽前的狀態
   - 連播途中切換淺色／深色兩次，導覽照樣播到最後一格
   - 加 --dark 時：先切到深色模式再檢查，並確認頁面真的替舞台換了深色配色（看舞台正中間的底色）
-  - 最後放進跟 Claude app 預覽一樣的沙盒（sandbox 的 srcdoc iframe，加上很嚴的 CSP）逐格跑一遍：
+  - 最後放進仿 Claude app 預覽的沙盒（sandbox 的 srcdoc iframe，加上很嚴的 CSP）逐格跑一遍：
     不能有 JavaScript 錯誤，也不能用到外部檔案或 URL.createObjectURL 做的網址
 三種視窗大小對應瀏覽器縮放 80%、100%、125%（以 1280x800 為 100%）。
 示範手機畫面的 demo（create 時 device: 'phone'）另外用手機大小 390x844 再測一次。
@@ -34,7 +34,8 @@ PHONE = (390, 844)
 TOL = 1.5  # 像素誤差容忍
 
 # 舞台正中間看得到的底色：從那裡的元素一路往上到舞台，每一層的背景色。
-# 手機 demo 的舞台通常是透明的，換色的是舞台裡的手機畫面，所以不能只看舞台本身
+# 手機 demo 的舞台通常是透明的，換色的是舞台裡的手機畫面，所以不能只看舞台本身。
+# 要在導覽開始前量：導覽中舞台的內容不接受滑鼠（pointer-events: none），elementsFromPoint 會跳過它們
 CENTER_BG = """() => {
   const st = window.__scriptedDemo.stage, r = st.getBoundingClientRect();
   let el = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2)
@@ -45,7 +46,7 @@ CENTER_BG = """() => {
 }"""
 
 # Claude app 的預覽把 HTML 放進 sandbox 的 srcdoc iframe，套很嚴的 CSP，還換掉 URL.createObjectURL。
-# 這裡照樣搭一個：外層是 page.route 攔下來的假網址，不會真的連網。srcdoc 裡的相對網址會算到外層網址上，
+# 這裡仿照著搭一個：外層是 page.route 攔下來的假網址，不會真的連網。srcdoc 裡的相對網址會算到外層網址上，
 # 所以 history.replaceState(null, '', '#x') 這類呼叫會跟真的預覽一樣丟 SecurityError
 PREVIEW_URL = "https://preview.invalid/"
 PREVIEW_PAGE = ('<!doctype html><meta charset="utf-8"><style>html,body{margin:0;height:100%}'
@@ -138,11 +139,18 @@ def check_frame(p):
     return errs
 
 
+def js_problem(msg):
+    if "replaceState" in msg or "pushState" in msg:
+        msg += "（預覽的網址是 about:srcdoc，history 改網址會丟錯：用 try/catch 包起來，或不要改網址）"
+    return f"JavaScript 錯誤：{msg}"
+
+
 def preview_problems(browser, html_path, size, dark):
-    """放進跟 Claude app 預覽一樣的沙盒逐格跑一遍，回傳問題清單"""
+    """放進仿 Claude app 預覽的沙盒逐格跑一遍，回傳問題清單"""
     # 交付的單一檔會把播放器塞進去（inline_player.py），這裡先照做，.src.html 也能檢查
     html = TAG.sub(lambda _: player_script(), html_path.read_text(encoding="utf-8"))
-    head = re.search(r"<head[^>]*>", html, re.IGNORECASE)
+    # 插在 <head> 裡最前面；沒有 <head> 就插在 <!doctype> 後面，免得頁面掉進 quirks mode
+    head = re.search(r"<head(\s[^>]*)?>", html, re.IGNORECASE) or re.match(r"\s*<!doctype[^>]*>", html, re.IGNORECASE)
     at = head.end() if head else 0
     srcdoc = html[:at] + PREVIEW_SHIM + html[at:]
 
@@ -160,18 +168,20 @@ def preview_problems(browser, html_path, size, dark):
         if dark:
             frame.evaluate("window.__scriptedDemo.setTheme('dark')")
         for i in range(frame.evaluate("window.__scriptedDemo.frames.length")):
-            frame.evaluate("i => window.__scriptedDemo.goTo(i, {instant: true})", i)
+            try:
+                frame.evaluate("i => window.__scriptedDemo.goTo(i, {instant: true})", i)
+            except Exception as err:  # render 丟的錯會直接傳回這裡，不會進 __previewErrors
+                problems.append(js_problem(f"第 {i} 格：{str(err).splitlines()[0].removeprefix('Frame.evaluate: ')}"))
+                break
             page.wait_for_timeout(50)
         frame.evaluate("window.__scriptedDemo.stop()")
-    for e in frame.evaluate("window.__previewErrors"):
+    for e in frame.evaluate("window.__previewErrors || []"):
         if e["kind"] == "js":
-            msg = f"JavaScript 錯誤：{e['msg']}"
-            if "replaceState" in e["msg"] or "pushState" in e["msg"]:
-                msg += "（預覽的網址是 about:srcdoc，history 改網址會丟錯：用 try/catch 包起來，或不要改網址）"
+            msg = js_problem(e["msg"])
         elif e["uri"].startswith("blob-request"):
             msg = "用到 URL.createObjectURL 做的網址，預覽裡讀不到：圖片、字型改成內嵌的 data: 網址"
         else:
-            msg = f"預覽擋下外部檔案 {e['uri'] or '（inline）'}（{e['msg']}）：圖片、字型、script、CSS 都要內嵌進 HTML"
+            msg = f"預覽擋掉了外部檔案 {e['uri'] or '（inline）'}（{e['msg']}）：圖片、字型、script、CSS 都要內嵌進 HTML"
         if msg not in problems:
             problems.append(msg)
     page.close()
