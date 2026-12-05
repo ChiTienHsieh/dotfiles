@@ -16,6 +16,12 @@ PLAYER = Path(__file__).resolve().parent.parent / "assets" / "player.js"
 TAG = re.compile(r'<script\s+src="[^"]*player\.js"\s*>\s*</script>', re.IGNORECASE)
 
 
+def player_script() -> str:
+    """播放器全文包成 <script> 區塊；check_demo.py 的預覽檢查也用這個"""
+    # 播放器裡若出現 </script 會提早結束 script 區塊，先跳脫
+    return "<script>\n" + PLAYER.read_text(encoding="utf-8").replace("</script", "<\\/script") + "\n</script>"
+
+
 def default_output(src: Path) -> Path:
     stem = src.name[: -len(".src.html")] if src.name.endswith(".src.html") else src.stem + ".standalone"
     return src.with_name(stem + ".html")
@@ -31,9 +37,7 @@ def main() -> None:
     tags = TAG.findall(html)
     if len(tags) != 1:
         sys.exit(f"停止：預期剛好 1 行 <script src=\"...player.js\"></script>，找到 {len(tags)} 行。")
-    # 播放器裡若出現 </script 會提早結束 script 區塊，先跳脫
-    js = PLAYER.read_text(encoding="utf-8").replace("</script", "<\\/script")
-    out = TAG.sub(lambda _: "<script>\n" + js + "\n</script>", html)
+    out = TAG.sub(lambda _: player_script(), html)
 
     dest = args.output or default_output(args.html)
     dest.parent.mkdir(parents=True, exist_ok=True)
