@@ -493,14 +493,17 @@
     if (!this.controls) return;
     var c = this.controls, f = this.frames[this.idx], r = this._range();
     var small = c.querySelector('.sd-narr small'), text = c.querySelector('.sd-narr div');
+    // 手機、平板通常沒有鍵盤：提示改講畫面上的按鈕（「▶ 播放」右邊那顆 ▶ 是下一步）
+    var keys = !global.matchMedia || global.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    var nextKey = keys ? '按 →' : '按右邊的 ▶';
     if (!f) {
       small.textContent = '自己點點看，或選一個章節開始導覽';
-      text.textContent = '按 ▶ 播放會從頭演一遍；鍵盤 → ← 一步一步看';
+      text.textContent = '按 ▶ 播放會從頭演一遍；' + (keys ? '鍵盤 → ← 一步一步看' : nextKey + ' 一步一步看');
     } else {
       var sec = this.sections[f.section];
       if (f.type === 'step') { small.textContent = sec.title + ' · 第 ' + f.n + ' 步 / 共 ' + f.total + ' 步'; text.textContent = f.step.say || ''; }
-      else { small.textContent = sec.title + (f.type === 'intro' ? ' · 開始' : ' · 總結'); text.textContent = f.type === 'intro' ? '按 ▶ 播放，或按 → 一步一步看'
-        : this.idx >= r[1] ? '導覽結束：點上面的章節重看，或按「自己點點看」自己操作' : '看完重點，按 → 繼續下一段'; }
+      else { small.textContent = sec.title + (f.type === 'intro' ? ' · 開始' : ' · 總結'); text.textContent = f.type === 'intro' ? '按 ▶ 播放，或' + nextKey + ' 一步一步看'
+        : this.idx >= r[1] ? '導覽結束：點上面的章節重看，或按「自己點點看」自己操作' : '看完重點，' + nextKey + ' 繼續下一段'; }
     }
     c.querySelector('[data-sd="toggle"]').textContent = this.playing ? '❚❚ 暫停' : '▶ 播放';
     c.querySelector('[data-sd="prev"]').disabled = !f || this.idx <= r[0];

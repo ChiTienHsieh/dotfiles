@@ -150,6 +150,28 @@ class BrowserTests(unittest.TestCase):
             with self.subTest(path=path.name):
                 self.assertNotEqual(self.center_bg(path, "light"), self.center_bg(path, "dark"))
 
+    def hints(self, **context):
+        """控制列的旁白：沒在導覽時一句，跳到第一段開頭再一句"""
+        ctx = self.browser.new_context(**context)
+        page = ctx.new_page()
+        page.goto(PHONE.resolve().as_uri())
+        idle = page.inner_text(".sd-narr div")
+        page.evaluate("window.__scriptedDemo.goTo(0)")
+        intro = page.inner_text(".sd-narr div")
+        ctx.close()
+        return idle, intro
+
+    def test_hints_name_keys_only_where_there_is_a_keyboard(self):
+        idle, intro = self.hints(viewport={"width": 1280, "height": 800})
+        self.assertIn("鍵盤 →", idle)
+        self.assertIn("按 →", intro)
+        idle, intro = self.hints(viewport={"width": 393, "height": 852}, is_mobile=True, has_touch=True)
+        for text in (idle, intro):
+            self.assertNotIn("→", text)
+            self.assertNotIn("鍵盤", text)
+        self.assertIn("右邊的 ▶", idle)
+        self.assertIn("右邊的 ▶", intro)
+
     def test_dark_check_catches_missing_dark_css(self):
         html = PHONE.read_text(encoding="utf-8")
         start = html.index('  [data-sd-theme="dark"] .app {')
