@@ -31,7 +31,7 @@ taste/<source-slug>/canvas.js    從 canvas/ 複製過去，不要改
 
 | 來源 | 做法 |
 | --- | --- |
-| **網址** | `M site <url> <tmp>` → 桌機版分段截圖、手機版畫面、第一個畫面裡按鈕和連結的 hover 狀態（平常和滑過各一張，附上 transition），以及頁面實際畫出來的東西的摘要：字體、各用途的文字樣式和範例、文字色和填色、邊框、圓角、陰影、漸層、間距、寬度、transition、頁面真的有用到的 keyframes、root 變數。遇到明顯的 cookie 同意視窗，它會先按同意。每張截圖都看過，再讀摘要。 |
+| **網址** | `M site <url> <tmp>` → 桌機版分段截圖、手機版畫面、第一個畫面裡按鈕和連結的 hover 狀態（平常和滑過各一張，附上 transition），以及頁面實際畫出來的東西的摘要：字體、各用途的文字樣式和範例、文字色和填色、邊框、圓角、陰影、漸層、間距、寬度、transition、頁面真的有用到的 keyframes、root 變數。遇到明顯的 cookie 同意視窗，它會先按視窗裡的同意鈕；頁面上其他按鈕一律不按。每張截圖都看過，再讀摘要。 |
 | **圖片** | `M image <file> <tmp>` → 配色和各色佔比，加上 `grid.png`：疊了像素格線和刻度的原圖。尺寸從格線讀；`M crop <file> x,y,w,h <out.png>` 放大局部；`M pick <file> x,y …` 取色：回傳那一點周圍 3×3 像素的平均，壓掉 JPEG 雜訊；量 1px 細線時先用 `crop` 放大，再對放大後的那張圖 `pick` 線條中間，避開格線。 |
 | **影片** | `ffmpeg -i <in> -vf fps=10 <tmp>/f-%03d.png`；靜止畫面照圖片量；時間從影格編號算（10 fps 下 6 格 = 600 ms）。 |
 | **手上有的程式碼** | 直接從檔案讀數值，比任何量測都準。 |
@@ -140,4 +140,4 @@ repo 的 `CLAUDE.md` 或 `AGENTS.md` 還沒提到 `taste/` 時，提議（使用
 canvas 預設是淺灰色；來源是深色時，在 `<head>` 設定：
 `--canvas: #141414; --canvas-ink: #8a8a8a; --canvas-ink-strong: #ededed; --canvas-panel: rgba(28,28,28,.92); --canvas-line: rgba(255,255,255,.1)`。
 
-上游來源：改寫自 `ibelick/skills` 的 `skills/extract-taste`，commit `aa3806d9817883d1c9d7a0a31d14d22d2da06571`，MIT 授權（見 `LICENSE`）。本 repo 的改動：`SKILL.md` 翻成繁體中文，加了第 0 步；`measure.mjs` 的 `check` 補上一個少掉的反斜線（大標題比對前才會先合併空白），`pick` 的取樣範圍不再超出圖片。`canvas/` 和上游相同。
+上游來源：改寫自 `ibelick/skills` 的 `skills/extract-taste`，commit `aa3806d9817883d1c9d7a0a31d14d22d2da06571`，MIT 授權（見 `LICENSE`）。本 repo 的改動：`SKILL.md` 翻成繁體中文，加了第 0 步；`measure.mjs` 的 `check` 補上一個少掉的反斜線（大標題比對前才會先合併空白），`pick` 的取樣範圍不再超出圖片，`site` 只按 cookie 同意視窗裡的按鈕。`canvas/` 和上游相同。

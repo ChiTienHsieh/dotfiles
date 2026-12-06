@@ -145,6 +145,7 @@ class InBrowserTests(unittest.TestCase):
         scripts = json.loads(node(LOAD_PAGE_SCRIPTS, MEASURE=str(MEASURE)))
         cls.check = scripts["CHECK"]["cooked"]
         cls.pick = scripts["PICK"]["cooked"]
+        cls.consent = scripts["CONSENT"]["cooked"]
 
     def problems(self, extra: str = "") -> list[str]:
         with tempfile.TemporaryDirectory() as tmp:
@@ -185,6 +186,30 @@ class InBrowserTests(unittest.TestCase):
         for line in picked:
             with self.subTest(line):
                 self.assertIn("#ffffff", line)
+
+    def run_consent(self, html: str) -> dict:
+        script = (
+            "(() => {"
+            f"document.body.innerHTML = {json.dumps(html)};"
+            "const clicked = [];"
+            "document.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => clicked.push(b.textContent)));"
+            "const result = " + self.consent + ";"
+            "return { result, clicked } })()"
+        )
+        return json.loads(node(RUN_IN_PAGE, SCRIPT=script))
+
+    def test_consent_leaves_other_buttons_alone(self):
+        # 沒有 cookie 同意視窗時，「Accept invitation」「OK」這類按鈕都不能按。
+        r = self.run_consent("<main><h1>Team</h1><button>Accept invitation</button> <button>OK</button></main>")
+        self.assertEqual(r, {"result": "", "clicked": []})
+
+    def test_consent_clicks_only_inside_the_banner(self):
+        r = self.run_consent(
+            "<main><button>Accept invitation</button></main>"
+            '<div style="position:fixed;left:0;right:0;bottom:0;height:120px">We use cookies. '
+            "<button>Reject all</button> <button>Accept all</button></div>"
+        )
+        self.assertEqual(r, {"result": "Accept all", "clicked": ["Accept all"]})
 
 if __name__ == "__main__":
     unittest.main()
