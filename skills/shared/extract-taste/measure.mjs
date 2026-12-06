@@ -245,13 +245,14 @@ function digestMarkdown(d) {
 
 // A consent banner covers the page in every screenshot: accept it once, if one is obvious
 const CONSENT = `(() => {
-  // A consent box: fixed, sticky or a dialog, short, and about cookies or consent. Only its own
-  // buttons are clicked, so an "Accept invitation" or "OK" elsewhere on the page is never pressed.
-  const about = /cookie|consent|gdpr|rgpd|privacy|datenschutz|confidentialit/i
+  // A consent box: fixed, sticky or a dialog, short, and about cookies or consent (visible text
+  // only). Only its own buttons are clicked, so an "Accept invitation" or "OK" elsewhere is never pressed.
+  const about = /cookie|consent|gdpr|rgpd/i
   const boxes = [...document.querySelectorAll('body *')].filter((el) => {
-    const cs = getComputedStyle(el), r = el.getBoundingClientRect(), text = el.textContent || ''
-    const floating = cs.position === 'fixed' || cs.position === 'sticky' || el.getAttribute('role') === 'dialog' || el.getAttribute('aria-modal') === 'true'
-    return floating && r.width > 0 && r.height > 0 && text.length < 4000 && about.test(text)
+    const cs = getComputedStyle(el)
+    if (!(cs.position === 'fixed' || cs.position === 'sticky' || el.getAttribute('role') === 'dialog' || el.getAttribute('aria-modal') === 'true')) return false
+    const r = el.getBoundingClientRect(), text = el.innerText || ''
+    return r.width > 0 && r.height > 0 && text.length < 4000 && about.test(text)
   })
   // any language: accept first, else reject (either clears the banner), else hide it
   const accept = /^(accept|allow|agree|i agree|got it|ok|okay|accepter|tout accepter|j'accepte|autoriser|d'accord|akzeptieren|alle akzeptieren|zustimmen|einverstanden|aceptar|acepto|accetta|accetto|aceitar|accepteren|akkoord|godkänn|hyväksy)\\b/i

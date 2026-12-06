@@ -211,5 +211,20 @@ class InBrowserTests(unittest.TestCase):
         )
         self.assertEqual(r, {"result": "Accept all", "clicked": ["Accept all"]})
 
+    def test_consent_ignores_hidden_text_in_the_banner(self):
+        # 橫幅裡藏著很長的明細（沒顯示出來），一樣認得出是同意視窗。
+        details = "<p>cookie details</p>" * 400
+        r = self.run_consent(
+            '<div role="dialog" style="position:fixed;left:0;right:0;bottom:0;height:120px">We use cookies. '
+            f'<div style="display:none">{details}</div><button>Accept all</button></div>'
+        )
+        self.assertEqual(r, {"result": "Accept all", "clicked": ["Accept all"]})
+
+    def test_consent_skips_a_privacy_link_in_a_fixed_header(self):
+        r = self.run_consent(
+            '<header style="position:sticky;top:0"><a href="#">Privacy</a> <button>OK</button></header>'
+        )
+        self.assertEqual(r, {"result": "", "clicked": []})
+
 if __name__ == "__main__":
     unittest.main()
