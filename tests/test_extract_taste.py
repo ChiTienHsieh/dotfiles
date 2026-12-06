@@ -35,9 +35,13 @@ const load = async (file, text) => {
   writeFileSync(join(dir, file), text + `\nexport { ${NAMES.join(', ')} }\n`)
   return import(pathToFileURL(join(dir, file)).href)
 }
-const cooked = await load('cooked.mjs', body)
-const raw = await load('raw.mjs', body.replace(new RegExp(`^const (${NAMES.join('|')}) = \``, 'gm'), 'const $1 = String.raw`'))
-rmSync(dir, { recursive: true, force: true })
+let cooked, raw
+try {
+  cooked = await load('cooked.mjs', body)
+  raw = await load('raw.mjs', body.replace(new RegExp(`^const (${NAMES.join('|')}) = \``, 'gm'), 'const $1 = String.raw`'))
+} finally {
+  rmSync(dir, { recursive: true, force: true })
+}
 const out = {}
 for (const name of NAMES) {
   let syntax = null

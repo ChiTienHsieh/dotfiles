@@ -26,4 +26,4 @@ claude/skills/
 .playwright-cli/
 
 # extract-taste 產生的 canvas：在這個公開 repo 裡觸發時，不要留在 git 裡
-taste/
+/taste/
