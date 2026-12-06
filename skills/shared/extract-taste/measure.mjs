@@ -4,7 +4,7 @@
 //   node measure.mjs image <file> <dir>                palette with shares, and grid.png to read sizes off
 //   node measure.mjs grid  <file> <out.png>            the image with a labelled pixel grid
 //   node measure.mjs crop  <file> x,y,w,h <out.png> [--zoom 4]   a region enlarged, grid in source pixels
-//   node measure.mjs pick  <file> x,y [x,y …]          exact colours at points
+//   node measure.mjs pick  <file> x,y [x,y …]          colours at points (mean of the 3×3 pixels)
 //   node measure.mjs check <index.html> [<dir>]        the gate: problems to fix, then every piece alone
 //   node measure.mjs shot  <url|file[?query]> <out.png> [--w 1440] [--h 900] [--full]
 //
@@ -343,18 +343,22 @@ async function crop(file, box, out, zoom) {
   console.log(`${out}\n${w}×${h} px at ${Math.round(r.z * 10) / 10}×, nearest-neighbour; a line every ${r.step} px, labelled in the image's own pixels.`)
 }
 
-async function pick(file, points) {
-  const pts = points.map((p) => p.split(',').map(Number))
-  if (!pts.length || pts.some((p) => p.length !== 2 || !p.every(Number.isFinite))) throw new Error('Give points as x,y in the image’s pixels.')
-  const r = await inImage(file, `
+// Runs in the page with img and pts: the mean colour of the 3×3 pixels at each point, the box kept inside the image
+const PICK = `
     const c = new OffscreenCanvas(img.width, img.height), ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(img, 0, 0)
     const hex = (v) => '#' + v.map((n) => Math.round(n).toString(16).padStart(2, '0')).join('')
-    return ${JSON.stringify(pts)}.map(([x, y]) => {
-      const d = ctx.getImageData(Math.max(0, x - 1), Math.max(0, y - 1), 3, 3).data, s = [0, 0, 0]
+    return pts.map(([x, y]) => {
+      const bx = Math.max(0, Math.min(img.width - 3, x - 1)), by = Math.max(0, Math.min(img.height - 3, y - 1))
+      const d = ctx.getImageData(bx, by, Math.min(3, img.width), Math.min(3, img.height)).data, s = [0, 0, 0]
       for (let i = 0; i < d.length; i += 4) { s[0] += d[i]; s[1] += d[i + 1]; s[2] += d[i + 2] }
       const n = d.length / 4, mean = s.map((v) => v / n)
       return x + ',' + y + '  ' + hex(mean) + '  (rgb ' + mean.map(Math.round).join(' ') + ')'
-    })`)
+    })`
+
+async function pick(file, points) {
+  const pts = points.map((p) => p.split(',').map(Number))
+  if (!pts.length || pts.some((p) => p.length !== 2 || !p.every(Number.isFinite))) throw new Error('Give points as x,y in the image’s pixels.')
+  const r = await inImage(file, `const pts = ${JSON.stringify(pts)}; ${PICK}`)
   console.log(r.join('\n'))
 }
 

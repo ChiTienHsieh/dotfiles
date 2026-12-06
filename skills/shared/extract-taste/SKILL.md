@@ -32,7 +32,7 @@ taste/<source-slug>/canvas.js    從 canvas/ 複製過去，不要改
 | 來源 | 做法 |
 | --- | --- |
 | **網址** | `M site <url> <tmp>` → 桌機版分段截圖、手機版畫面、第一個畫面裡按鈕和連結的 hover 狀態（平常和滑過各一張，附上 transition），以及頁面實際畫出來的東西的摘要：字體、各用途的文字樣式和範例、文字色和填色、邊框、圓角、陰影、漸層、間距、寬度、transition、頁面真的有用到的 keyframes、root 變數。遇到明顯的 cookie 同意視窗，它會先按同意。每張截圖都看過，再讀摘要。 |
-| **圖片** | `M image <file> <tmp>` → 配色和各色佔比，加上 `grid.png`：疊了像素格線和刻度的原圖。尺寸從格線讀；`M crop <file> x,y,w,h <out.png>` 放大局部；`M pick <file> x,y …` 取精確顏色。 |
+| **圖片** | `M image <file> <tmp>` → 配色和各色佔比，加上 `grid.png`：疊了像素格線和刻度的原圖。尺寸從格線讀；`M crop <file> x,y,w,h <out.png>` 放大局部；`M pick <file> x,y …` 取色：回傳那一點周圍 3×3 像素的平均，壓掉 JPEG 雜訊；量 1px 細線時先用 `crop` 放大，再對放大後的那張圖 `pick` 線條中間，避開格線。 |
 | **影片** | `ffmpeg -i <in> -vf fps=10 <tmp>/f-%03d.png`；靜止畫面照圖片量；時間從影格編號算（10 fps 下 6 格 = 600 ms）。 |
 | **手上有的程式碼** | 直接從檔案讀數值，比任何量測都準。 |
 | **App、PDF、簡報、實體物品** | 截圖，或逐頁轉成圖片。實體物品提供顏色、材質和比例，把它們帶進表面質感、配色和字體。 |
@@ -113,7 +113,7 @@ Avoid:  狀態以外的飽和強調色、深色底上的投影、500 以上的�
 
 ## 5. 檢查與比對
 
-`M check taste/<slug>/index.html <tmp>` 遇到這些會失敗：還留著範本的佔位文字；規則數或卡片數不對；規則沒有數字、超過一行或寫死座標；`:root` 數值少於 4 個；少了 Palette、Fonts、Type scale、Signature 或 Application 卡；除了一張 Layout 和最寬 960 的 Signature，還有卡寬過 720；同一句大字出現在兩張卡；除了來源還有別的圖片檔、Source 卡以外的地方用到來源，或來源旁邊沒有 `.gitignore`；id 重複；字體沒載入；有動態卻沒有 reduced-motion 規則；沒有 focus 樣式；console 有錯誤。它也會提醒這些：載入遠端檔案、卡片內容被切掉、文字貼到邊框、沒有底色、該放圖的地方是灰色方塊。全部修好。
+`M check taste/<slug>/index.html <tmp>` 遇到這些會失敗：還留著範本的佔位文字；規則數或卡片數不對；規則沒有數字、超過一行或寫死座標；`:root` 數值少於 4 個；少了 Palette、Fonts、Type scale、Signature 或 Application 卡；除了一張 Layout 和最寬 960 的 Signature，還有卡寬過 720；同一句大字出現在兩張卡；除了來源還有別的圖片檔、Source 卡以外的地方用到來源，或來源旁邊沒有 `.gitignore`；id 重複；字體沒載入；有動態卻沒有 reduced-motion 規則；沒有 focus 樣式；console 有錯誤。它也會提醒這些：載入遠端檔案、卡片內容被切掉、文字貼到邊框、沒有底色、該放圖的地方是灰色方塊。全部修好；唯一的例外是照第 3 步省略了 Fonts 或 Type scale（沒有字、或只有一種文字樣式的圖片），這時 `check` 報的那一兩條缺卡不用理，回報時說明原因。
 
 接著它會把每張卡單獨用 1:1 截圖。把每張截圖和來源的同一部分並排，看到第一個差異就修，再修下一個，順序是：最大的字的尺寸和字重、行高和字距、文字的深淺層次、細線和圓角、間距、狀態和時間。除了文字內容，兩邊看起來可以互換時就停。Application 卡沒有來源可比，改成逐條對照規則檢查。
 
@@ -140,4 +140,4 @@ repo 的 `CLAUDE.md` 或 `AGENTS.md` 還沒提到 `taste/` 時，提議（使用
 canvas 預設是淺灰色；來源是深色時，在 `<head>` 設定：
 `--canvas: #141414; --canvas-ink: #8a8a8a; --canvas-ink-strong: #ededed; --canvas-panel: rgba(28,28,28,.92); --canvas-line: rgba(255,255,255,.1)`。
 
-上游來源：改寫自 `ibelick/skills` 的 `skills/extract-taste`，commit `aa3806d9817883d1c9d7a0a31d14d22d2da06571`，MIT 授權（見 `LICENSE`）。本 repo 的改動：`SKILL.md` 翻成繁體中文，加了第 0 步；`measure.mjs` 的 `check` 補上一個少掉的反斜線（大標題比對前才會先合併空白）。`canvas/` 和上游相同。
+上游來源：改寫自 `ibelick/skills` 的 `skills/extract-taste`，commit `aa3806d9817883d1c9d7a0a31d14d22d2da06571`，MIT 授權（見 `LICENSE`）。本 repo 的改動：`SKILL.md` 翻成繁體中文，加了第 0 步；`measure.mjs` 的 `check` 補上一個少掉的反斜線（大標題比對前才會先合併空白），`pick` 的取樣範圍不再超出圖片。`canvas/` 和上游相同。

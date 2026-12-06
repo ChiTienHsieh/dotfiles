@@ -25,7 +25,9 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import vm from 'node:vm'
 
-const NAMES = ['SETTLE', 'DIGEST', 'CONSENT', 'GRID', 'CHECK']
+const NAMES = ['SETTLE', 'DIGEST', 'CONSENT', 'GRID', 'PICK', 'CHECK']
+// 這兩段是函式本體的片段，頁面上會包在有 img、pts 的 async 函式裡執行
+const FRAGMENTS = ['GRID', 'PICK']
 const src = readFileSync(process.env.MEASURE, 'utf8')
 const cut = src.indexOf('\nconst [cmd, a, b, ...rest] = process.argv.slice(2)')
 if (cut < 0) throw new Error('measure.mjs: command-line dispatch not found')
@@ -46,7 +48,7 @@ const out = {}
 for (const name of NAMES) {
   let syntax = null
   try {
-    new vm.Script(name === 'GRID' ? `(async () => {${cooked[name]}})` : cooked[name])
+    new vm.Script(FRAGMENTS.includes(name) ? `(async (img, pts) => {${cooked[name]}})` : cooked[name])
   } catch (e) {
     syntax = String(e)
   }
@@ -55,20 +57,18 @@ for (const name of NAMES) {
 process.stdout.write(JSON.stringify(out))
 """
 
-# 用 Playwright 開 canvas 範本，在頁面裡跑 measure.mjs 的 CHECK，回傳它列出的問題。
-RUN_CHECK = r"""
+# 用 Playwright 開一個頁面（有給 PAGE 就開那個檔），執行 SCRIPT，回傳結果。
+RUN_IN_PAGE = r"""
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const { chromium } = createRequire(join(process.cwd(), 'noop.js'))('playwright')
-const check = process.env.CHECK_SCRIPT
 const browser = await chromium.launch()
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
-  await page.goto(pathToFileURL(process.env.CANVAS).href + '?check')
-  const r = await page.evaluate(check)
-  process.stdout.write(JSON.stringify(r.problems))
+  if (process.env.PAGE) await page.goto(pathToFileURL(process.env.PAGE).href + '?check')
+  process.stdout.write(JSON.stringify(await page.evaluate(process.env.SCRIPT)))
 } finally {
   await browser.close()
 }
@@ -139,10 +139,12 @@ class PageScriptTests(unittest.TestCase):
 
 
 @unittest.skipUnless(has_playwright(), "Node 找不到 Playwright")
-class CheckInBrowserTests(unittest.TestCase):
+class InBrowserTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.check = json.loads(node(LOAD_PAGE_SCRIPTS, MEASURE=str(MEASURE)))["CHECK"]["cooked"]
+        scripts = json.loads(node(LOAD_PAGE_SCRIPTS, MEASURE=str(MEASURE)))
+        cls.check = scripts["CHECK"]["cooked"]
+        cls.pick = scripts["PICK"]["cooked"]
 
     def problems(self, extra: str = "") -> list[str]:
         with tempfile.TemporaryDirectory() as tmp:
@@ -150,7 +152,7 @@ class CheckInBrowserTests(unittest.TestCase):
             shutil.copy(SKILL / "canvas/canvas.js", tmp)
             html = (SKILL / "canvas/index.html").read_text(encoding="utf-8")
             canvas.write_text(html.replace("</body>", extra + "</body>"), encoding="utf-8")
-            return json.loads(node(RUN_CHECK, CHECK_SCRIPT=self.check, CANVAS=str(canvas)))
+            return json.loads(node(RUN_IN_PAGE, SCRIPT=self.check, PAGE=str(canvas)))["problems"]
 
     def test_template_is_not_done(self):
         problems = self.problems()
@@ -167,6 +169,22 @@ class CheckInBrowserTests(unittest.TestCase):
         problems = self.problems(dup)
         self.assertTrue(any("is a large line in signature, dup-headline" in p for p in problems), problems)
 
+    def test_pick_stays_inside_the_image(self):
+        # 白色的圖：角落和邊上取色也要是白色，取樣框不能算到圖片外面的透明像素；小於 3px 的圖也一樣。
+        script = (
+            "(async () => {"
+            "const white = async (w, h) => { const o = new OffscreenCanvas(w, h), g = o.getContext('2d');"
+            " g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);"
+            " const img = new Image(); img.src = URL.createObjectURL(await o.convertToBlob({ type: 'image/png' })); await img.decode(); return img };"
+            "const pick = async (img, pts) => {" + self.pick + "};"
+            "return [...await pick(await white(10, 10), [[0, 0], [9, 9], [9, 0], [5, 5]]), ...await pick(await white(2, 1), [[1, 0]])]"
+            "})()"
+        )
+        picked = json.loads(node(RUN_IN_PAGE, SCRIPT=script))
+        self.assertEqual(len(picked), 5)
+        for line in picked:
+            with self.subTest(line):
+                self.assertIn("#ffffff", line)
 
 if __name__ == "__main__":
     unittest.main()
