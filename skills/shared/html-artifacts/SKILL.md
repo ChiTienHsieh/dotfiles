@@ -55,10 +55,6 @@ description: 做自包含的 HTML artifact：計畫、review、報告、研究�
 5. 可行時確認檔案在本機打得開；UI 比重高的 artifact 用瀏覽器實際看過。
 6. 最後說一下檔案放在哪、支援哪種流程。
 
-## 模式參考
-
-挑 artifact 結構、互動模式或起手版面時讀 `references/patterns.md`。裡面有計畫、code review、設計、prototype、圖解、簡報、研究、報告和自訂編輯器的模式。
-
 ## 要避免的寫法
 
 - 不要只因為 HTML 比 Markdown 好看就做 HTML。
