@@ -1,14 +1,13 @@
 # Post-Implementation Mode（口語：debrief）
 
-目標是讓 user 在 merge/push 前理解關鍵決策，而不是背 diff。
+目標是讓 user 在 merge/push 前理解關鍵決策。
 
 ## 觸發規則
 
 - Data model、architecture、user-facing behavior、guardrail/SSOT 改動：agent 必須主動提議 post-implementation quiz。
 - Type/API contracts、permissions、migration、跨 agent workflow 改動：通常也應提議。
-- user 可明確 skip：不寫學習紀錄、不改 topic 的學習狀態，接著依一般 review / push 規則繼續。
-- typo、純格式化、機械小改不觸發。
-- 不做 git hook；這是 workflow 規範，不是硬擋。
+- user 可以 skip；skip 了學習紀錄和主題狀態維持原樣，接著依一般 review / push 規則繼續。
+- typo、純格式化、機械小改直接做。
 
 ## 素材來源
 
@@ -27,11 +26,10 @@
 5. 風險、測試、還沒確定的地方。
 6. 純機械的重構與搬檔。
 
-## 交付方式（拆關，不要一次倒完）
+## 交付方式：拆關
 
-- 不要把整篇高密度報告一次送出再考試 —— user 讀不完就是失敗。
-- 照 level-up 主線拆關，一關多大照開課時定的每關單位：預設一關一個決策；以函式為單位就一關一個函式或 schema。關末出該關的 MCQ，user 答對才開下一關。
-- 以決定或流程為單位時，關卡順序沿用上面的 decisions-first 排序；以函式為單位時先講 schema，再沿呼叫順序往下。純機械改動都不開關，收尾一句帶過。
+- user 一次讀不完整篇報告，所以照 level-up 主線拆關，一關多大照開課時定的每關單位：預設一關一個決策；以函式為單位就一關一個函式或 schema。關末出該關的 MCQ，user 答對才開下一關。
+- 以決定或流程為單位時，關卡順序沿用上面的 decisions-first 排序；以函式為單位時先講 schema，再沿呼叫順序往下。純機械改動收尾一句帶過。
 - 照 `teaching-engagement.md` 的兩段式排：必要的那段只放 merge／push 前一定要懂、要重新定奪的決策；agent 自己做的決定一律放這段。開場先列幾個有趣那段的主題，user 想聽再上。
 
 ## 題型混用（shotcall ＋ quiz）
@@ -42,12 +40,12 @@
 
 ## Quiz 設計
 
-- 不洩題與錯誤選項的規則照 `mcq-and-response.md`。
-- 題目測「user 能否判斷改動是否合理」，不要測背誦哪幾個檔案改了。
+- 出題與錯誤選項的規則照 `mcq-and-response.md`。
+- 題目測「user 能否判斷改動是否合理」。
 - 一關一題，題數跟著決策數走；高風險可加一題 tiny application check。
 - 要懂 tradeoff 才答得出正確答案，例如 compatibility、migration order、failure mode、rollback path。
-- user 答錯時，回到相關決策脈絡重講，不要急著放行。
+- user 答錯時，回到相關決策脈絡重講。
 
 ## 完成條件
 
-- user 能用自己的話說出最重要的決策與風險，或答對 quiz。必要的那段過了就算完成；有趣那段沒上，不影響 merge／push。
+- user 能用自己的話說出最重要的決策與風險，或答對 quiz。必要的那段過了，debrief 就算完成；有趣那段可以等 merge／push 之後再上。

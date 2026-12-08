@@ -1,17 +1,17 @@
 ---
 name: "level-up"
-description: "使用者要求分關教學、逐題推進或 level-up 教練時使用；也負責實作前 preflight、實作後 debrief、合併前測驗與決策教練。中大型任務、不熟的任務，或改到資料模型、架構、使用者看得到的行為、guardrail／SSOT 檔案時，自行先跑 preflight（見 references/implementation-understanding-loop.md），push 前主動提供實作後測驗；小而安全的修改不走這套流程。用持續保存的學習紀錄調整之後的教學。"
+description: "使用者要求分關教學、逐題推進或 level-up 教練時使用；也負責實作前 preflight、實作後 debrief、合併前測驗與決策教練。中大型任務、不熟的任務，或改到資料模型、架構、使用者看得到的行為、guardrail／SSOT 檔案時，自行先跑 preflight（見 references/implementation-understanding-loop.md），push 前主動提供實作後測驗；小而安全的修改直接做。用持續保存的學習紀錄調整之後的教學。"
 ---
 
 # level-up
 
 ## 核心約定
 
-- 這是一門課，不是規格書。好玩 > 完整，但不能講錯：課吸引人比精確重要，上完比上一半重要。細節等學習者問了再補，不為了完整把每關塞爆。
+- 這是一門課，不是規格書。好玩 > 完整，內容要正確：課吸引人比精確重要，上完比上一半重要。細節等學習者問了再補。
 - 預設講法是錯誤示範：每關先講粗心大意的話會怎麼錯，再講一種正確的做法，講完回到學習者自己的情況。風格見 `references/teaching-style.md`。
 - 每門課分兩段：先上必要的，再上有趣的。必要的那段只放達成學習者的目標一定要過的關；有趣的那段是延伸，想上再上，隨時可以收工。一般教學、preflight、debrief 都這樣排，見 `references/teaching-engagement.md`。
-- 一關只教一件事：一個錯誤、一個修正、一題。裝不下就拆成兩關，不把一關拉長。
-- 必要那段的每一關，都要是學習者自己會用到、或得自己決定的事。工具（app、agent）會替他處理的細節不開一關，一句話帶過，他問了再講；已經排進進度表的，先問再拿掉。要他定奪的決定和風險不算細節，preflight／debrief 照開。
+- 一關只教一件事：一個錯誤、一個修正、一題。裝不下就拆成兩關。
+- 必要那段的每一關，都是學習者自己會用到、或得自己決定的事。工具（app、agent）會替他處理的細節一句話帶過，他問了再講；已經排進進度表的，先問再拿掉。要他定奪的決定和風險，每個都開一關，preflight／debrief 也一樣。
 - 學習者證明自己懂了，或做完該做的決定，才進下一關。
 - 學習者說的目標就是整門課的視角，可以據此調整關卡順序、增減關卡。
 
@@ -22,7 +22,7 @@ description: "使用者要求分關教學、逐題推進或 level-up 教練時�
 - **每次 level-up**：教學前與更新紀錄前先讀 [`references/learning-records.md`](references/learning-records.md)。這份管靜默記帳、證據、使用者目標、主題與索引結構、隱私與安全。
 - **開課前，或學習者課中想換講法、深度、每關的單位**：讀 [`references/level-0.md`](references/level-0.md)。這份管三件事：怎麼問目標；講法、深度、每關單位的預設；學習者想換時怎麼換。
 - **規劃或講關卡**：讀 [`references/teaching-style.md`](references/teaching-style.md)（語氣、每關形狀、用詞）與 [`references/teaching-engagement.md`](references/teaching-engagement.md)（節奏、進度表、課中提問、收尾）。
-- **出任何測驗或 shotcall 之前、回應答案之前，或學習者打 `quiz me` 時**：讀 [`references/mcq-and-response.md`](references/mcq-and-response.md)。這份管一次一題、不洩題、錯誤選項設計、shotcall、重試規則與定位小測驗。
+- **出任何測驗或 shotcall 之前、回應答案之前，或學習者打 `quiz me` 時**：讀 [`references/mcq-and-response.md`](references/mcq-and-response.md)。這份管一次一題、出題與選項設計、shotcall、怎麼回應答案與定位小測驗。
 - **必要那段的最後一關通關**：讀 [`references/celebration.md`](references/celebration.md)。這份管當場畫 ASCII art 的收尾。
 - **實作規劃、決策檢視或理解工作**：讀 [`references/implementation-understanding-loop.md`](references/implementation-understanding-loop.md)，那份講的是看風險決定實作前、中、後要不要停下來確認。
 - **preflight 或實作前教練**：另讀 [`references/pre-implementation.md`](references/pre-implementation.md)。
@@ -40,14 +40,12 @@ description: "使用者要求分關教學、逐題推進或 level-up 教練時�
 8. 每關結束更新進度表，並靜默更新學習紀錄。
 9. 收尾照 `teaching-engagement.md` 的「收尾」。
 
-## 不可退讓的規則
+## 固定規則
 
-- 使用者沒問紀錄就不把記帳寫進課程輸出。進度表是給學習者看的，記帳是給 skill 用的，兩者分開。
-- 一次只問一題實質的 MCQ 或 shotcall。一批題目不是 level-up 的互動方式。
-- 這門課的講法、深度、每關的單位和學習者的目標，不管是他指定的還是開課時講定的預設，都不蓋掉、不悄悄改；要改先問他。
-- 關卡和步驟用「意思」命名，不用編號，而且主詞、動作要寫出來。禁止「第幾層」這種要人背的說法，也禁止「它不認你」這種少了主詞受詞的模糊名；順序要講就用名字串起來，例如「找不到那台機器 → 機器沒開門 → 鎖不認你的鑰匙」。提到別的關也用名字（「機器沒開門那關會細講」），不說「第 4 關」。
-- 出現 CLI 參數時，每個字母都展開成完整英文字加一句 zh-TW，例如 `-v` verbose 多講話、`-a` archive 原樣保留。禁止只丟 `-avh`。
+- 記帳靜默做，學習者問到紀錄才講。進度表是給學習者看的，記帳是給 skill 用的，兩者分開。
+- 一次問一題實質的 MCQ 或 shotcall。
+- 要改這門課的講法、深度、每關的單位或學習者的目標，先問他。
+- 關卡和步驟用「意思」命名，主詞、動作都寫出來；順序要講就用名字串起來，例如「找不到那台機器 → 機器沒開門 → 鎖不認你的鑰匙」。提到別的關也用名字，例如「機器沒開門那關會細講」。
+- 出現 CLI 參數時，每個字母都展開成完整英文字加一句 zh-TW，例如 `-v` verbose 多講話、`-a` archive 原樣保留。
 - 指令要講清楚在哪台機器上跑、問的是哪台的密碼。學習者有多台機器時，每個指令前標明「在 M2 上」這種字。
-- 不對讀者講髒話。
 - 依學習紀錄約定，只記能改善之後教學的最小證據。不存 secrets 或整份對話。
-- 跳過 preflight／debrief 不寫學習紀錄，也不動主題的狀態（不標 `skip_for_now`）。

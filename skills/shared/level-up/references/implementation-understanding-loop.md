@@ -9,7 +9,7 @@
 - guardrail / SSOT / prompt / skill / workflow 這類會改變 agent 行為的檔案。
 - user 明確要求 implementation plan、decision review、post-implementation note、merge-readiness quiz。
 
-## 何時不要
+## 直接做的情況
 
 - typo、純格式化、機械 rename、低風險小 patch。
 - user 已明確要求只做狹窄修補，且沒有架構或使用者可見決策。

@@ -1,12 +1,12 @@
 # Pre-Implementation Mode（口語：preflight）
 
-目標不是純學習，而是幫 user 把 unknown unknowns 變成可決策的 known unknowns。必要那段的每個 level 都要同時做到兩件事：教一個必要概念，並產出一句「決策確認」，釐清 user 的一項 intent，例如：`Decision confirmed: API response keeps old field for compatibility.`
+目標是幫 user 把 unknown unknowns 變成可決策的 known unknowns。必要那段的每個 level 都要同時做到兩件事：教一個必要概念，並產出一句「決策確認」，釐清 user 的一項 intent，例如：`Decision confirmed: API response keeps old field for compatibility.`
 
 ## 起手
 
-- 先問任務目標與成功標準；不要直接寫 plan。
+- 先問任務目標與成功標準，再寫 plan。
 - 找出哪些答案會改變 architecture、data model、type/API contracts、user-facing behavior。
-- 若 user 已給 spec、截圖、參考 repo、文章或舊實作，先把它們當作地圖，不要憑空補故事。
+- 若 user 已給 spec、截圖、參考 repo、文章或舊實作，先把它們當作地圖。
 
 ## Level 排序
 
@@ -16,11 +16,11 @@
 
 ## 互動方式
 
-- 先問「答案會改變做法」的事，一次少問幾題，不要問成填表單。
+- 先問「答案會改變做法」的事，一次少問幾題。
 - user 若不確定，給 2-3 個可比較選項，並說清楚 tradeoff。
 - 「決策確認」預設用 shotcall（規則見 `mcq-and-response.md`）：先教概念，再出一題選項都站得住腳的決策題，user 選的就是決定。
-- 途中冒出值得深教的進階概念 → 記進有趣的那段，必要的決定確認完再上，主線 preflight 不中斷。
-- 照 `teaching-engagement.md` 和 `learning/user-profile.md` 走，關卡排成兩段式：會改變做法的決定和風險都放必要的那段。起手時先列幾個有趣那段的主題，user 想聽再上，沒上不影響動工。
+- 途中冒出值得深教的進階概念 → 記進有趣的那段，必要的決定確認完再上，主線 preflight 繼續。
+- 照 `teaching-engagement.md` 和 `learning/user-profile.md` 走，關卡排成兩段式：會改變做法的決定和風險都放必要的那段。起手時先列幾個有趣那段的主題，user 想聽再上，可以等動工之後。
 
 ## 終點產物
 
