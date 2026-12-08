@@ -35,7 +35,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .fit{position:relative;border:1px solid var(--line);border-radius:12px;background:#1d1e27;overflow:hidden}
 .mock{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
 .tree{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:6px;overflow:auto;font:12.5px/1.3 "JetBrains Mono",ui-monospace,Menlo,monospace}
-.node{display:block;width:100%;text-align:left;background:none;border:0;border-radius:8px;min-height:30px;padding:3px 8px 3px calc(var(--d) * 18px + 8px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:inherit;color:var(--ink);position:relative}
+.node{display:block;width:100%;text-align:left;background:none;border:0;border-radius:8px;min-height:30px;padding:3px 8px 3px calc(var(--d) * 18px + 8px);white-space:normal;overflow-wrap:anywhere;font:inherit;color:var(--ink);position:relative}
 .node:hover{background:#ffffff0d}
 .node[style*="--d:1"]::before,.node[style*="--d:2"]::before{content:"└";position:absolute;left:calc(var(--d) * 18px - 8px);color:var(--line)}
 .node .rl{color:var(--claude)}
@@ -228,7 +228,7 @@ function render() {
     $("#lFit").innerHTML = `<div class="mock" data-fit data-w="${T.w}" data-h="${T.h}" style="width:${T.w}px;height:${T.h}px">${T.mock}</div>`;
     rBox.className = "tree"; rBox.setAttribute("data-nocut", "");
     rBox.innerHTML = T.tree.map(([id, d, role, name, note]) =>
-      `<button class="node" type="button" data-id="${id}" style="--d:${d}"><span class="rl">${role}</span>${name ? ` <span class="nm">"${esc(name)}"</span>` : ""}${note ? ` <span class="no">${esc(note)}</span>` : ""}</button>`).join("");
+      `<button class="node" type="button" data-id="${id}" data-nocut style="--d:${d}"><span class="rl">${role}</span>${name ? ` <span class="nm">"${esc(name)}"</span>` : ""}${note ? ` <span class="no">${esc(note)}</span>` : ""}</button>`).join("");
     setCap(T.def);
     document.querySelectorAll("#lFit .hit, #rBox .node").forEach(el => el.onclick = () => { touched = true; select(el.dataset.id); });
     timer = setTimeout(() => { if (!touched) select(T.auto); }, RM ? 0 : 800);
