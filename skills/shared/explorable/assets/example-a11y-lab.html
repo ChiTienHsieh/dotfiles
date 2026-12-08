@@ -31,7 +31,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .plabel i{width:8px;height:8px;border-radius:50%;background:var(--blue);flex:none}
 .pane.r .plabel i{background:var(--claude)}
 .plabel .sw{margin-left:auto;min-height:30px;padding:0 12px;font-size:13px}
-.sw[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+.sw[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:700}
 .fit{position:relative;border:1px solid var(--line);border-radius:12px;background:#1d1e27;overflow:hidden}
 .mock{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
 .tree{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:6px;overflow:auto;font:12.5px/1.3 "JetBrains Mono",ui-monospace,Menlo,monospace}
@@ -95,9 +95,9 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ghost{position:absolute;border:2px dashed var(--accent);border-radius:9px;display:grid;place-items:center;opacity:0;transition:opacity .5s .6s}
 .ghost.on{opacity:1}
 .ghost span{font:700 12px/1.3 Inter,"Noto Sans TC",sans-serif;color:var(--accent);text-align:center;padding:0 8px;text-shadow:0 1px 3px #000a}
-.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.flash{position:absolute;inset:0;background:var(--claude);opacity:0;pointer-events:none}
 .flash.go{animation:flash .6s ease-out}
-@keyframes flash{from{opacity:.7}to{opacity:0}}
+@keyframes flash{from{opacity:.18}to{opacity:0}}
 .wire path{fill:none;stroke-width:2.5;stroke-linecap:round}
 @media(max-width:520px){
   .top h1{display:none}

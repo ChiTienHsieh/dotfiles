@@ -45,7 +45,7 @@ description: 做一個畫面裝得下、讓讀者自己點著玩的單檔 HTML �
 - **按鈕樣式**：頁面的通用按鈕樣式寫成 `:where(button)`（CSS 優先度是 0），mock 裡的按鈕用 `:where(.mock) :where(button){all:unset}` 歸零，再交給各自的 class。不這樣做，通用樣式會蓋掉 mock 裡的元件。
 - **版面**：`body{overflow:hidden}`，外框用 grid 分成頂列、舞台、字幕三列；字幕固定高度，窄螢幕上下疊、矮螢幕藏大標題，斷點和行數照範例。清單要整個放得下，不靠捲動。
 - **連線**：一個蓋滿舞台的 SVG（`pointer-events:none`），畫三次貝茲曲線；並排時從右緣拉到左緣，疊起來時從下緣拉下去。視窗縮放時重畫。
-- **動畫**：`prefers-reduced-motion` 時全部關掉。
+- **動畫**：`prefers-reduced-motion` 時全部關掉。深色頁面上的閃光和按下去的反白要收斂：用淡色、低透明度，不要整片亮白或實心亮色，太刺眼。
 - **零外部依賴**：不載入網路字型、CDN 或外部 script，字型用系統字。Claude app 的 artifact 視窗約 685×570，要在這個大小下也好用。
 - **配色**：呼叫方有指定就照（例如 gu-log 的 Dracula 夜色）；沒指定就用深色底、亮色 mock，一個強調色給「被點到的東西」，紅色給「找不到」。
 
