@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude 怎麼看你的螢幕</title>
+<style>
+/* VOICE everyday learning, curious and exact, like a 3Blue1Brown frame
+   IDEA one bench, two eyes: the screenshot Claude gets beside the a11y tree the app hands over
+   PICTURE a pink wire joins what you tap in the picture to its line in the tree; where the tree has nothing, the wire ends in a red question mark
+   COLOUR gu-log's Dracula night: #282a36 ground, #343746 cards, #cecdda text, pink #ff79c6 for what you touch;
+          cyan for the picture side, lavender for the tree side, red for "not found"
+   TYPE system fonts only (Inter / Noto Sans TC / JetBrains Mono when installed); no web font, so the file works offline and in the Claude app
+   LAYOUT top bar with three tabs; two panes side by side (stacked on phones); caption pinned at the bottom; nothing scrolls */
+:root{color-scheme:dark;--bg:#282a36;--panel:#343746;--line:#44475a;--ink:#cecdda;--bright:#f8f8f2;--dim:#9ea9d2;--accent:#ff79c6;--on-accent:#282a36;--accent-soft:#ff79c61f;--blue:#8be9fd;--gold:#ffb86c;--claude:#d6bcff;--bad:#ff6e6e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink)}
+body{font:15px/1.6 Inter,"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow:hidden}
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px 18px;padding:10px max(3vw,14px) 0;border-bottom:1px solid var(--line)}
+h1{font:700 clamp(20px,3vw,25px)/1.1 Inter,"Noto Sans TC",system-ui,sans-serif;color:var(--bright);margin:0 auto 12px 0;letter-spacing:.01em}
+:where(button){font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;min-height:40px;padding:0 16px;cursor:pointer;white-space:nowrap}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tabs{display:flex;gap:4px}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:0 8px;min-height:44px;color:var(--dim)}
+.tabs button:hover{color:var(--bright)}
+.tabs button[aria-selected=true]{color:var(--bright);border-bottom-color:var(--accent);font-weight:700}
+.stage{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px 22px;padding:12px max(3vw,14px) 4px}
+.pane{display:grid;grid-template-rows:auto minmax(0,1fr);gap:6px}
+.plabel{display:flex;align-items:center;gap:8px;font-size:13px;line-height:1.3;color:var(--dim);min-height:30px}
+.plabel i{width:8px;height:8px;border-radius:50%;background:var(--blue);flex:none}
+.pane.r .plabel i{background:var(--claude)}
+.plabel .sw{margin-left:auto;min-height:30px;padding:0 12px;font-size:13px}
+.sw[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+.fit{position:relative;border:1px solid var(--line);border-radius:12px;background:#1d1e27;overflow:hidden}
+.mock{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.tree{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:6px;overflow:auto;font:12.5px/1.3 "JetBrains Mono",ui-monospace,Menlo,monospace}
+.node{display:block;width:100%;text-align:left;background:none;border:0;border-radius:8px;min-height:30px;padding:3px 8px 3px calc(var(--d) * 18px + 8px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:inherit;color:var(--ink);position:relative}
+.node:hover{background:#ffffff0d}
+.node[style*="--d:1"]::before,.node[style*="--d:2"]::before{content:"└";position:absolute;left:calc(var(--d) * 18px - 8px);color:var(--line)}
+.node .rl{color:var(--claude)}
+.node .nm{color:var(--gold)}
+.node .no{color:var(--dim);font:12px/1.3 Inter,"Noto Sans TC",system-ui,sans-serif}
+.node.sel{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.node.miss{background:#ff6e6e1a;box-shadow:inset 0 0 0 1px var(--bad)}
+.wire{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.cap{margin:0;padding:6px max(3vw,14px) 12px;height:calc(4.8em + 18px);overflow:hidden}
+.cap b{display:block;color:var(--bright);font-weight:700}
+/* the mock screens, drawn at a fixed size and scaled to fit */
+:where(.mock) :where(button){all:unset;box-sizing:border-box;cursor:pointer}
+.mock button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hit{border-radius:6px;transition:box-shadow .2s}
+.hit.sel{box-shadow:0 0 0 2px var(--accent),0 0 0 6px #ff79c633}
+.win{position:absolute;background:#f6f6f8;border-radius:10px;box-shadow:0 10px 28px #0007;overflow:hidden;color:#1f1f24;font:13px/1.35 -apple-system,"SF Pro Text",Inter,system-ui,sans-serif}
+.bar{display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;background:#e8e8ec;border-bottom:1px solid #d5d5da}
+.bar>i{width:10px;height:10px;border-radius:50%;background:#ff5f57;flex:none}.bar>i:nth-child(2){background:#febc2e}.bar>i:nth-child(3){background:#28c840}
+.bar .t{flex:1;text-align:center;font-weight:600;font-size:12.5px;color:#3a3a40;padding:1px 6px}
+.bar .ico{width:26px;height:22px;display:grid;place-items:center}
+.body{padding:12px 14px;display:grid;gap:6px}
+.field{border:1px solid #c9c9cf;background:#fff;padding:5px 9px;color:#9a9aa2}
+.row{display:flex;align-items:center;gap:9px;padding:4px 4px}
+.cb{width:15px;height:15px;border-radius:50%;border:1.5px solid #9a9aa2;flex:none;display:grid;place-items:center}
+.cb.on{background:#ff9500;border-color:#ff9500}
+.cb.on::after{content:"";width:6px;height:3px;border:solid #fff;border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
+.mbtn{justify-self:end;background:#fff;border:1px solid #c9c9cf;padding:3px 16px;font-weight:500;margin-top:4px}
+.desk{position:absolute;inset:0;border-radius:10px;overflow:hidden;background:radial-gradient(120% 90% at 20% 10%,#5b6aa8 0%,#3b3f63 45%,#2a2b3c 100%)}
+.phone{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:124px;height:220px;border-radius:24px;background:#0b0b0e;padding:6px;box-shadow:0 10px 26px #0008}
+.scr{height:100%;border-radius:19px;background:#fff;color:#1f1f24;padding:8px 9px;font:11.5px/1.3 -apple-system,"SF Pro Text",Inter,system-ui,sans-serif;display:flex;flex-direction:column;gap:5px}
+.st{font-size:9.5px;font-weight:600;text-align:center}
+.hd{display:flex;align-items:center;justify-content:space-between;margin:2px 0 3px}
+.hd b{font-size:15px}
+.plus{width:22px;height:22px;border-radius:50%;background:#ff3b30;color:#fff;display:grid;place-items:center;font-size:17px;line-height:1}
+.ev{display:grid;grid-template-columns:auto 1fr;gap:9px;padding:5px 6px;background:#f1f1f4;border-left:3px solid #ff3b30}
+.ev span{color:#8a8a92;font-variant-numeric:tabular-nums}
+.cross{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border:2px solid var(--blue);border-radius:50%;pointer-events:none;opacity:0;transform:scale(1.8);transition:opacity .35s,transform .45s}
+.cross::before,.cross::after{content:"";position:absolute;background:var(--blue)}
+.cross::before{left:50%;top:-8px;bottom:-8px;width:2px;margin-left:-1px}
+.cross::after{top:50%;left:-8px;right:-8px;height:2px;margin-top:-1px}
+.cross.on{opacity:1;transform:scale(1)}
+.cross em{position:absolute;left:24px;top:-24px;white-space:nowrap;font:600 11px/1 Inter,"Noto Sans TC",sans-serif;font-style:normal;color:var(--bg);background:var(--blue);padding:3px 6px;border-radius:5px}
+.cross.flip em{left:auto;right:24px}
+.cross.low em{top:26px}
+.mini{font-size:10.5px;border-radius:8px}
+.mini .bar{height:18px;gap:4px;padding:0 7px}
+.mini .bar>i{width:6px;height:6px}
+.mini .bar .t{font-size:9.5px;padding:0}
+.mini .body{padding:7px 8px;gap:3px}
+.mini .row{gap:6px;padding:1px 0}
+.mini .cb{width:9px;height:9px;border-width:1.2px}
+.bub{max-width:80%;padding:4px 8px;border-radius:11px;background:#e5e5ea;justify-self:start}
+.bub.me{background:#0a84ff;color:#fff;justify-self:end}
+.menubar{position:absolute;left:0;right:0;top:0;height:10px;background:#0000004d}
+.vanish{transition:opacity .9s,filter .9s,transform .9s}
+.vanish.gone{opacity:0;filter:blur(6px);transform:scale(.95)}
+.ghost{position:absolute;border:2px dashed var(--accent);border-radius:9px;display:grid;place-items:center;opacity:0;transition:opacity .5s .6s}
+.ghost.on{opacity:1}
+.ghost span{font:700 12px/1.3 Inter,"Noto Sans TC",sans-serif;color:var(--accent);text-align:center;padding:0 8px;text-shadow:0 1px 3px #000a}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.flash.go{animation:flash .6s ease-out}
+@keyframes flash{from{opacity:.7}to{opacity:0}}
+.wire path{fill:none;stroke-width:2.5;stroke-linecap:round}
+@media(max-width:520px){
+  .top h1{display:none}
+  .tabs button{padding:0 6px;font-size:14px}
+  .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:8px;padding-top:8px}
+  .stage[data-tab=hidden]{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+  .plabel{min-height:26px}
+  .cap{height:calc(6.4em + 18px);font-size:14px}
+  .tree{font-size:11.5px;padding:5px}
+  .node{min-height:24px}
+}
+@media(max-height:470px){
+  .top h1{display:none}
+  .stage{padding-top:6px}
+  .plabel{min-height:26px}
+  .cap{height:calc(3.2em + 14px);padding-top:4px;padding-bottom:8px}
+  .cap b{display:none}
+  .node{min-height:24px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="top">
+  <h1>Claude 怎麼看你的螢幕</h1>
+  <div class="tabs" role="tablist" id="tabs">
+    <button role="tab" type="button" data-t="native" aria-selected="true">原生 App</button>
+    <button role="tab" type="button" data-t="mirror" aria-selected="false">iPhone 鏡像</button>
+    <button role="tab" type="button" data-t="hidden" aria-selected="false">沒核准的 App</button>
+  </div>
+</div>
+<main class="stage" id="stage" role="tabpanel">
+  <section class="pane l"><div class="plabel" id="lLab"></div><div class="fit" id="lFit"></div></section>
+  <section class="pane r"><div class="plabel" id="rLab"></div><div id="rBox"></div></section>
+  <svg class="wire" id="wire" aria-hidden="true"></svg>
+</main>
+<p class="cap" id="cap" aria-live="polite" data-nocut></p>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const SHARE = `<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M8 1.5v8.5M4.8 4.6 8 1.5l3.2 3.1M3.5 7.5v6.5h9V7.5" fill="none" stroke="#55555c" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+
+const TABS = {
+  native: {
+    left: "截圖：Claude 拿到的照片", right: "a11y tree：App 交出來的清單", w: 300, h: 236,
+    mock: `<div class="win" style="inset:0">
+      <div class="bar"><i></i><i></i><i></i><button class="hit t" data-id="win">Reminders</button><button class="hit ico" data-id="share" aria-label="分享圖示">${SHARE}</button></div>
+      <div class="body">
+        <button class="hit field" data-id="field">New Reminder</button>
+        <button class="hit row" data-id="c1"><span class="cb"></span>Buy milk</button>
+        <button class="hit row" data-id="c2"><span class="cb on"></span>Pay electric bill</button>
+        <button class="hit mbtn" data-id="add">Add</button>
+      </div></div>`,
+    tree: [["win", 0, "AXWindow", "Reminders"], ["share", 1, "AXButton", "Share"], ["field", 1, "AXTextField", "New Reminder"],
+           ["c1", 1, "AXCheckBox", "Buy milk"], ["c2", 1, "AXCheckBox", "Pay electric bill"], ["add", 1, "AXButton", "Add"]],
+    def: ["原生 App：照片和清單對得上", "點截圖裡的東西，或 a11y tree 的任何一行，看兩邊怎麼連起來。"],
+    caps: {
+      win: ["AXWindow「Reminders」：整棵樹的根", "視窗裡的每個元件都掛在它底下。Claude 從這裡往下走，就能列出這個視窗裡有什麼。"],
+      share: ["AXButton「Share」：照片上只有一個圖示", "截圖裡看不到任何字，但開發者在 a11y tree 幫它取了名字 Share。照片看不出來的事，樹會告訴 Claude。"],
+      field: ["AXTextField「New Reminder」：可以打字的框", "框裡的文字存在 AXValue 這個欄位，現在是空的。Claude 在背景打字，就是直接改這個值。"],
+      c1: ["AXCheckBox「Buy milk」：還沒勾", "狀態也寫在樹裡：AXValue = 0 代表沒勾。能做的動作是 AXPress，按一下就打勾。"],
+      c2: ["AXCheckBox「Pay electric bill」：已經勾了", "AXValue = 1 代表已勾。Claude 不用盯著照片，判斷那個圈圈到底有沒有填滿。"],
+      add: ["AXButton「Add」：一顆可以按的按鈕", "角色 AXButton、名字 Add、動作 AXPress。Claude 可以直接對這一行下 AXPress，不用看照片找位置。"]
+    },
+    auto: "add"
+  },
+  mirror: {
+    left: "截圖：Claude 拿到的照片", right: "a11y tree：Mac 交出來的清單", w: 300, h: 236,
+    mock: `<div class="desk"><div class="phone"><div class="scr">
+      <div class="st">9:41</div>
+      <div class="hd"><b>Today</b><button class="hit plus" data-id="p0" data-name="+">+</button></div>
+      <button class="hit ev" data-id="p1" data-name="09:30 Sync"><span>09:30</span>Sync</button>
+      <button class="hit ev" data-id="p2" data-name="12:00 Lunch"><span>12:00</span>Lunch</button>
+      <button class="hit ev" data-id="p3" data-name="19:00 Gym"><span>19:00</span>Gym</button>
+      </div></div><div class="cross" id="cross"><em>看照片找位置</em></div></div>`,
+    tree: [["mwin", 0, "AXWindow", "iPhone Mirroring"], ["grp", 1, "AXGroup", ""], ["unk", 2, "AXUnknown", "", "沒有名字，也沒有動作"]],
+    def: ["iPhone 鏡像：照片有，清單幾乎是空的", "點手機畫面裡的東西，看看 a11y tree 裡找不找得到。"],
+    caps: {
+      mwin: ["AXWindow「iPhone Mirroring」：只有外框", "Mac 知道這是一個視窗，也知道它多大、在哪裡，但不知道裡面有什麼。"],
+      grp: ["AXGroup：一個空殼", "沒有名字的分組，裡面只放了一個認不出來的東西。"],
+      unk: ["AXUnknown：一整塊認不出來的畫面", "整支手機的畫面，在 Mac 眼裡只是一塊沒有名字、沒有動作的東西。自己畫畫面的 App（遊戲、Figma 的畫布）也常常長這樣。"]
+    },
+    miss: n => [`a11y tree 裡找不到「${n}」`, "手機畫面是 iPhone 傳過來的直播，Mac 只知道這裡有一塊畫面。Claude 只能從照片認出它在哪，再對那個位置點下去。"],
+    auto: "p0"
+  },
+  hidden: {
+    left: "你看到的螢幕", right: "Claude 拿到的照片", w: 320, h: 200,
+    def: ["沒核准的 App，直接從照片裡消失", "Claude 拿到的截圖裡，沒核准的 Messages 被挖掉，那一塊只剩桌布。按「核准 Messages」看看會怎樣。"],
+    on: ["核准之後，Messages 才出現在照片裡", "你核准哪些 App，Claude 的照片裡就只有那些 App。聊天、銀行這種不想給看的，不核准就好。"]
+  }
+};
+
+function desk(right) {
+  return `<div class="desk"><div class="menubar"></div>
+    <div class="win mini" style="left:14px;top:22px;width:150px;height:116px"><div class="bar"><i></i><i></i><i></i><span class="t">Reminders</span></div>
+      <div class="body"><div class="row"><span class="cb"></span>Buy milk</div><div class="row"><span class="cb on"></span>Pay electric bill</div><div class="row"><span class="cb"></span>Call the bank</div></div></div>
+    <div class="win mini${right ? " vanish" : ""}" id="${right ? "msgR" : "msgL"}" style="left:140px;top:64px;width:166px;height:124px"><div class="bar"><i></i><i></i><i></i><span class="t">Messages</span></div>
+      <div class="body"><span class="bub">Dinner tonight?</span><span class="bub me">Sure, 7 pm</span><span class="bub">See you there</span></div></div>
+    ${right ? `<div class="ghost" id="ghost" style="left:140px;top:64px;width:166px;height:124px"><span>這裡原本是<br>Messages</span></div>` : ""}
+  </div>`;
+}
+
+let tab = "native", sel = null, touched = false, approved = false, timer = 0;
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function setCap([b, t]) { $("#cap").innerHTML = `<b>${esc(b)}</b>${esc(t)}`; }
+
+function render() {
+  const T = TABS[tab];
+  clearTimeout(timer); sel = null; touched = false;
+  document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === tab));
+  $("#stage").dataset.tab = tab;
+  $("#lLab").innerHTML = `<i></i>${esc(T.left)}`;
+  const rBox = $("#rBox");
+  if (tab === "hidden") {
+    approved = false;
+    $("#rLab").innerHTML = `<i></i>${esc(T.right)}<button class="sw" id="sw" type="button" aria-pressed="false">核准 Messages</button>`;
+    $("#lFit").innerHTML = `<div class="mock" data-fit data-w="${T.w}" data-h="${T.h}" style="width:${T.w}px;height:${T.h}px">${desk(false)}</div>`;
+    rBox.className = "fit"; rBox.removeAttribute("data-nocut");
+    rBox.innerHTML = `<div class="mock" data-fit data-w="${T.w}" data-h="${T.h}" style="width:${T.w}px;height:${T.h}px">${desk(true)}</div><div class="flash" id="flash"></div>`;
+    $("#sw").onclick = () => { approved = !approved; showHidden(true); };
+    setCap(T.def);
+    timer = setTimeout(() => showHidden(false), RM ? 0 : 700);
+  } else {
+    $("#rLab").innerHTML = `<i></i>${esc(T.right)}`;
+    $("#lFit").innerHTML = `<div class="mock" data-fit data-w="${T.w}" data-h="${T.h}" style="width:${T.w}px;height:${T.h}px">${T.mock}</div>`;
+    rBox.className = "tree"; rBox.setAttribute("data-nocut", "");
+    rBox.innerHTML = T.tree.map(([id, d, role, name, note]) =>
+      `<button class="node" type="button" data-id="${id}" style="--d:${d}"><span class="rl">${role}</span>${name ? ` <span class="nm">"${esc(name)}"</span>` : ""}${note ? ` <span class="no">${esc(note)}</span>` : ""}</button>`).join("");
+    setCap(T.def);
+    document.querySelectorAll("#lFit .hit, #rBox .node").forEach(el => el.onclick = () => { touched = true; select(el.dataset.id); });
+    timer = setTimeout(() => { if (!touched) select(T.auto); }, RM ? 0 : 800);
+  }
+  fit(); drawWire();
+}
+
+function showHidden(byUser) {
+  const m = $("#msgR"), g = $("#ghost"), sw = $("#sw"), f = $("#flash");
+  if (!m) return;
+  sw.setAttribute("aria-pressed", approved);
+  m.classList.toggle("gone", !approved);
+  g.classList.toggle("on", !approved);
+  if (!RM) { f.classList.remove("go"); void f.offsetWidth; f.classList.add("go"); }
+  setCap(approved ? TABS.hidden.on : TABS.hidden.def);
+}
+
+function select(id) {
+  const T = TABS[tab];
+  sel = id;
+  document.querySelectorAll("#lFit .hit, #rBox .node").forEach(el => el.classList.toggle("sel", el.dataset.id === id));
+  document.querySelectorAll("#rBox .node").forEach(el => el.classList.remove("miss"));
+  const cross = $("#cross");
+  const hit = $(`#lFit .hit[data-id="${id}"]`);
+  const missing = tab === "mirror" && hit;
+  if (missing) {
+    $(`#rBox .node[data-id="unk"]`).classList.add("miss");
+    setCap(T.miss(hit.dataset.name));
+    placeCross(hit);
+  } else {
+    if (cross) cross.classList.remove("on");
+    setCap(T.caps[id]);
+  }
+  const node = $(`#rBox .node[data-id="${missing ? "unk" : id}"]`);
+  if (node) node.scrollIntoView({ block: "nearest" });
+  drawWire(true);
+}
+
+function placeCross(hit) {
+  const cross = $("#cross"), mock = $("#lFit .mock");
+  const s = +mock.dataset.s || 1, m = mock.getBoundingClientRect(), r = hit.getBoundingClientRect();
+  const x = (r.left + r.width / 2 - m.left) / s, y = (r.top + r.height / 2 - m.top) / s;
+  cross.classList.remove("on");
+  cross.style.left = x + "px"; cross.style.top = y + "px";
+  cross.classList.toggle("flip", x > mock.offsetWidth * .6);
+  cross.classList.toggle("low", y < 70);
+  void cross.offsetWidth; cross.classList.add("on");
+}
+
+function fit() {
+  document.querySelectorAll(".mock").forEach(m => {
+    const box = m.parentElement, w = +m.dataset.w, h = +m.dataset.h;
+    const s = Math.min((box.clientWidth - 16) / w, (box.clientHeight - 16) / h, 1.7);
+    m.dataset.s = s;
+    m.style.transform = `translate(-50%,-50%) scale(${s})`;
+  });
+}
+
+function drawWire(animate) {
+  const svg = $("#wire");
+  if (!sel || tab === "hidden") { svg.innerHTML = ""; return; }
+  const hit = $(`#lFit .hit[data-id="${sel}"]`);
+  const missing = tab === "mirror" && hit;
+  const node = $(`#rBox .node[data-id="${missing ? "unk" : sel}"]`);
+  const st = $("#stage").getBoundingClientRect();
+  const from = hit || (tab === "mirror" ? $("#lFit .phone") : null);
+  if (!node || !from) { svg.innerHTML = ""; return; }
+  const A = from.getBoundingClientRect(), tr = $("#rBox").getBoundingClientRect();
+  let B = node.getBoundingClientRect();
+  const midY = Math.min(Math.max(B.top + B.height / 2, tr.top + 6), tr.bottom - 6);
+  const side = tr.left >= A.right - 2;
+  let x1, y1, x2, y2, c1x, c1y, c2x, c2y;
+  if (side) {
+    x1 = A.right; y1 = A.top + A.height / 2; x2 = B.left + 4; y2 = midY;
+    const k = Math.max(30, (x2 - x1) * .5); c1x = x1 + k; c1y = y1; c2x = x2 - k; c2y = y2;
+  } else {
+    x1 = A.left + A.width / 2; y1 = A.bottom; x2 = B.left + 4; y2 = midY;
+    c1x = x1; c1y = y1 + Math.max(30, (y2 - y1) * .6); c2x = x2 - 40; c2y = y2;
+  }
+  const o = v => (v).toFixed(1);
+  const X = v => o(v - st.left), Y = v => o(v - st.top);
+  const col = missing ? "var(--bad)" : "var(--accent)";
+  svg.innerHTML = `<path id="wp" d="M${X(x1)} ${Y(y1)} C${X(c1x)} ${Y(c1y)} ${X(c2x)} ${Y(c2y)} ${X(x2)} ${Y(y2)}" stroke="${col}" ${missing ? 'stroke-dasharray="6 6"' : ""}/>
+    <circle cx="${X(x1)}" cy="${Y(y1)}" r="4" fill="${col}"/>
+    ${missing ? `<circle cx="${X(x2)}" cy="${Y(y2)}" r="10" fill="var(--bad)"/><text x="${X(x2)}" y="${o(y2 - st.top + 4.5)}" text-anchor="middle" font-size="13" font-weight="700" fill="#282a36" font-family="Inter,sans-serif">?</text>`
+              : `<circle cx="${X(x2)}" cy="${Y(y2)}" r="4" fill="${col}"/>`}`;
+  const p = $("#wp");
+  if (animate && !RM && !missing) {
+    const L = p.getTotalLength();
+    p.style.strokeDasharray = L; p.style.strokeDashoffset = L;
+    p.getBoundingClientRect();
+    p.style.transition = "stroke-dashoffset .55s ease-out"; p.style.strokeDashoffset = 0;
+  } else if (animate && !RM) {
+    p.style.opacity = 0; p.getBoundingClientRect(); p.style.transition = "opacity .4s"; p.style.opacity = 1;
+  }
+}
+
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => { if (tab !== b.dataset.t) { tab = b.dataset.t; render(); } });
+addEventListener("resize", () => { fit(); drawWire(); if (sel && tab === "mirror" && $(`#lFit .hit[data-id="${sel}"]`)) placeCross($(`#lFit .hit[data-id="${sel}"]`)); });
+$("#rBox").addEventListener("scroll", () => drawWire(), true);
+render();
+</script>
+</body>
+</html>
