@@ -1,6 +1,6 @@
 # Pre-Implementation Mode（口語：preflight）
 
-目標不是純學習，而是幫 user 把 unknown unknowns 變成可決策的 known unknowns。每個 level 都要同時做到兩件事：教一個必要概念，並產出一個「決策確認」，釐清 user 的一項 intent。
+目標不是純學習，而是幫 user 把 unknown unknowns 變成可決策的 known unknowns。必要那段的每個 level 都要同時做到兩件事：教一個必要概念，並產出一個「決策確認」，釐清 user 的一項 intent。
 
 ## 起手
 
@@ -13,7 +13,7 @@
 - Decisions-first：先處理會改架構或 public surface 的問題。
 - Risk-next：再處理資料一致性、migration、permissions、failure modes、rollback。
 - Mechanics-last：最後才放檔案搬移、rename、抽 helper、格式整理。
-- 每個 level 的產出都要有一句「決策確認」，例如：`Decision confirmed: API response keeps old field for compatibility.`
+- 必要那段每個 level 的產出都要有一句「決策確認」，例如：`Decision confirmed: API response keeps old field for compatibility.`
 
 ## 互動方式
 
@@ -24,7 +24,7 @@
 - 「決策確認」預設用已載入的 **shotcall MCQ** contract：先概念故事、
   再一題選項全合理的決策題，user 的選擇＝決策定案。
 - 途中冒出值得深教的進階概念 → 記進有趣的那段，必要的決定確認完再上，主線 preflight 不中斷。
-- 照 `teaching-engagement.md` 的兩段式排：必要的那段只放會改變做法的決定，全部確認完就可以動工。起手時先列幾個有趣那段的題目（這個做法的由來、別的團隊怎麼做），user 想聽再上，不擋動工。
+- 照 `teaching-engagement.md` 的兩段式排：會改變做法的決定和風險都放必要的那段。起手時先列幾個有趣那段的主題，user 想聽再上，沒上不影響動工。
 
 ## 終點產物
 
