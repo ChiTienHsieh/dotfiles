@@ -17,8 +17,7 @@
 
 ## 互動方式
 
-- 照 router 這次已經載入的 Engagement-First contract 和
-  `learning/user-profile.md` 走；比喻規則不在這裡重抄。
+- 照 `teaching-engagement.md` 和 `learning/user-profile.md` 走；比喻規則不在這裡重抄。
 - 先問「答案會改變做法」的事，一次少問幾題，不要問成填表單。
 - user 若不確定，給 2-3 個可比較選項，並說清楚 tradeoff。
 - 「決策確認」預設用已載入的 **shotcall MCQ** contract：先概念故事、
