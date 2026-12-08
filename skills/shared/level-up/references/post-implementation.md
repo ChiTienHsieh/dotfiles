@@ -1,13 +1,12 @@
 # Post-Implementation Mode（口語：debrief）
 
-目標是讓 user 在 merge/push 前理解關鍵決策，而不是背 diff。這個 mode 適合高風險改動，也適合 user 明確說想確認自己懂這次變更。
+目標是讓 user 在 merge/push 前理解關鍵決策，而不是背 diff。
 
 ## 觸發規則
 
 - Data model、architecture、user-facing behavior、guardrail/SSOT 改動：agent 必須主動提議 post-implementation quiz。
 - Type/API contracts、permissions、migration、跨 agent workflow 改動：通常也應提議。
-- user 可明確 skip；依已載入的 learning-record contract 靜默記成
-  workflow event，不得改變 topic 的學習狀態。
+- user 可明確 skip：照 `learning-records.md` 的「跳過事件」靜默記成 workflow event，不改 topic 的學習狀態，接著依一般 review / push 規則繼續。
 - typo、純格式化、機械小改不觸發。
 - 不做 git hook；這是 workflow 規範，不是硬擋。
 
@@ -43,8 +42,7 @@
 
 ## Quiz 設計
 
-- 照 router 這次已經載入的 MCQ anti-tell 與 distractor
-  contract。
+- 不洩題與錯誤選項的規則照 `mcq-and-response.md`。
 - 題目測「user 能否判斷改動是否合理」，不要測背誦哪幾個檔案改了。
 - 一關一題，題數跟著決策數走；高風險可加一題 tiny application check。
 - 要懂 tradeoff 才答得出正確答案，例如 compatibility、migration order、failure mode、rollback path。
@@ -53,4 +51,3 @@
 ## 完成條件
 
 - user 能用自己的話說出最重要的決策與風險，或答對 quiz。必要的那段過了就算完成；有趣那段沒上，不影響 merge／push。
-- 若 user skip，靜默記錄這次事件；只有 user 明講時才記原因。接著依一般 review / push 規則繼續。
