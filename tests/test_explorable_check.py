@@ -80,6 +80,12 @@ class CheckLayoutTests(unittest.TestCase):
     def test_js_error(self):
         self.assertIn("JS error", self.problems("<script>throw new Error('boom')</script>"))
 
+    def test_both_sides_of_a_shared_id_are_clicked(self):
+        body = ("<button data-id=a>左</button>"
+                "<span style='position:relative;display:inline-block'><button data-id=a>右</button>"
+                "<span style='position:absolute;inset:0'></span></span>")
+        self.assertIn("could not click it", self.problems(body))
+
     def test_covered_control(self):
         body = "<button role=tab>分頁</button><div style='position:fixed;inset:0'></div>"
         self.assertIn("could not click it", self.problems(body))

@@ -6,7 +6,7 @@ Usage:
 What it does, for each size:
   1. opens the page with reduced motion (animations off, so every state is final at once);
   2. clicks every tab ([role=tab]); in each tab clicks every visible [data-id] element
-     and toggles every button[aria-pressed] twice;
+     (on both sides, even when they share an id) and toggles every button[aria-pressed] twice;
   3. after each click checks:
      - the page itself does not scroll (document height and width fit the window);
      - every [data-nocut] element shows all of its content (caption, tree...) and sits fully
@@ -19,7 +19,6 @@ What it does, for each size:
 Exit code 0 when every check passes, 1 otherwise.
 """
 import argparse
-import json
 import re
 import sys
 import tempfile
@@ -99,15 +98,18 @@ def check_page(browser, page_path, out, sizes=SIZES, every=False):
             page.wait_for_timeout(250)
             check(f"[{label}] on open")
             page.screenshot(path=str(Path(out) / f"{tag}-{t + 1}.png"))
-            ids = page.eval_on_selector_all(
-                "[data-id]", "els => [...new Set(els.filter(e => e.getClientRects().length).map(e => e.dataset.id))]")
-            for k, pid in enumerate(ids, 1):
-                click(page.locator(f"[data-id={json.dumps(pid)}]:visible").first, f"[{label}] click {pid}")
+            # every visible [data-id] element, both sides included: the two views share ids
+            items = page.locator("[data-id]:visible")
+            for k in range(items.count()):
+                if k >= items.count():  # a click re-drew the page with fewer items
+                    break
+                pid = items.nth(k).get_attribute("data-id") or ""
+                click(items.nth(k), f"[{label}] click {pid} (#{k + 1})")
                 page.wait_for_timeout(120)
-                check(f"[{label}] click {pid}")
+                check(f"[{label}] click {pid} (#{k + 1})")
                 if every:
                     safe = re.sub(r"[^\w-]", "_", pid)
-                    page.screenshot(path=str(Path(out) / f"{tag}-{t + 1}-{k}-{safe}.png"))
+                    page.screenshot(path=str(Path(out) / f"{tag}-{t + 1}-{k + 1}-{safe}.png"))
             toggles = page.locator("button[aria-pressed]:visible")
             for k in range(toggles.count()):
                 for flip in range(2):
