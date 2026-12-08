@@ -95,9 +95,9 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ghost{position:absolute;border:2px dashed var(--accent);border-radius:9px;display:grid;place-items:center;opacity:0;transition:opacity .5s .6s}
 .ghost.on{opacity:1}
 .ghost span{font:700 12px/1.3 Inter,"Noto Sans TC",sans-serif;color:var(--accent);text-align:center;padding:0 8px;text-shadow:0 1px 3px #000a}
-.flash{position:absolute;inset:0;background:var(--claude);opacity:0;pointer-events:none}
-.flash.go{animation:flash .6s ease-out}
-@keyframes flash{from{opacity:.18}to{opacity:0}}
+.flash{position:absolute;inset:0;border-radius:10px;background:var(--claude);opacity:0;pointer-events:none}
+.flash.go{animation:flash .7s ease-in-out}
+@keyframes flash{0%,100%{opacity:0}45%{opacity:.14}}
 .wire path{fill:none;stroke-width:2.5;stroke-linecap:round}
 @media(max-width:520px){
   .top h1{display:none}
@@ -219,7 +219,7 @@ function render() {
     $("#rLab").innerHTML = `<i></i>${esc(T.right)}<button class="sw" id="sw" type="button" aria-pressed="false">核准 Messages</button>`;
     $("#lFit").innerHTML = `<div class="mock" data-fit data-w="${T.w}" data-h="${T.h}" style="width:${T.w}px;height:${T.h}px">${desk(false)}</div>`;
     rBox.className = "fit"; rBox.removeAttribute("data-nocut");
-    rBox.innerHTML = `<div class="mock" data-fit data-w="${T.w}" data-h="${T.h}" style="width:${T.w}px;height:${T.h}px">${desk(true)}</div><div class="flash" id="flash"></div>`;
+    rBox.innerHTML = `<div class="mock" data-fit data-w="${T.w}" data-h="${T.h}" style="width:${T.w}px;height:${T.h}px">${desk(true)}<div class="flash" id="flash"></div></div>`;
     $("#sw").onclick = () => { approved = !approved; showHidden(true); };
     setCap(T.def);
     timer = setTimeout(() => showHidden(false), RM ? 0 : 700);
