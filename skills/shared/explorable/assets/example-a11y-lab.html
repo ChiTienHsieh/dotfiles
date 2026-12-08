@@ -72,14 +72,14 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .plus{width:22px;height:22px;border-radius:50%;background:#ff3b30;color:#fff;display:grid;place-items:center;font-size:17px;line-height:1}
 .ev{display:grid;grid-template-columns:auto 1fr;gap:9px;padding:5px 6px;background:#f1f1f4;border-left:3px solid #ff3b30}
 .ev span{color:#8a8a92;font-variant-numeric:tabular-nums}
-.cross{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border:2px solid var(--blue);border-radius:50%;pointer-events:none;opacity:0;transform:scale(1.8);transition:opacity .35s,transform .45s}
-.cross::before,.cross::after{content:"";position:absolute;background:var(--blue)}
-.cross::before{left:50%;top:-8px;bottom:-8px;width:2px;margin-left:-1px}
-.cross::after{top:50%;left:-8px;right:-8px;height:2px;margin-top:-1px}
-.cross.on{opacity:1;transform:scale(1)}
-.cross em{position:absolute;left:24px;top:-24px;white-space:nowrap;font:600 11px/1 Inter,"Noto Sans TC",sans-serif;font-style:normal;color:var(--bg);background:var(--blue);padding:3px 6px;border-radius:5px}
-.cross.flip em{left:auto;right:24px}
-.cross.low em{top:26px}
+.tap{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:2px solid #7c5cff;background:#7c5cff1f;box-shadow:0 0 0 1px #fffc,0 1px 4px #0004;pointer-events:none;opacity:0;transform:scale(.5);transition:opacity .3s,transform .35s}
+.tap::before{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#7c5cff}
+.tap::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid #7c5cff;opacity:0}
+.tap.on{opacity:1;transform:scale(1)}
+.tap.on::after{animation:ripple 1.1s ease-out .15s}
+@keyframes ripple{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(2.6)}}
+.coord{margin-left:auto;padding:3px 8px;border-radius:6px;background:#d6bcff1a;border:1px solid #d6bcff4d;color:var(--claude);font:600 12px/1.2 "JetBrains Mono",ui-monospace,Menlo,monospace;white-space:nowrap;opacity:0;transition:opacity .3s}
+.coord.on{opacity:1}
 .mini{font-size:10.5px;border-radius:8px}
 .mini .bar{height:18px;gap:4px;padding:0 7px}
 .mini .bar>i{width:6px;height:6px}
@@ -174,7 +174,7 @@ const TABS = {
       <button class="hit ev" data-id="p1" data-name="09:30 Sync"><span>09:30</span>Sync</button>
       <button class="hit ev" data-id="p2" data-name="12:00 Lunch"><span>12:00</span>Lunch</button>
       <button class="hit ev" data-id="p3" data-name="19:00 Gym"><span>19:00</span>Gym</button>
-      </div></div><div class="cross" id="cross"><em>看照片找位置</em></div></div>`,
+      </div></div><div class="tap" id="tap"></div></div>`,
     tree: [["mwin", 0, "AXWindow", "iPhone Mirroring"], ["grp", 1, "AXGroup", ""], ["unk", 2, "AXUnknown", "", "沒有名字，也沒有動作"]],
     def: ["iPhone 鏡像：照片有，清單幾乎是空的", "點手機畫面裡的東西，看看 a11y tree 裡找不找得到。"],
     caps: {
@@ -182,7 +182,7 @@ const TABS = {
       grp: ["AXGroup：一個空殼", "沒有名字的分組，裡面只放了一個認不出來的東西。"],
       unk: ["AXUnknown：一整塊認不出來的畫面", "整支手機的畫面，在 Mac 眼裡只是一塊沒有名字、沒有動作的東西。自己畫畫面的 App（遊戲、Figma 的畫布）也常常長這樣。"]
     },
-    miss: n => [`a11y tree 裡找不到「${n}」`, "手機畫面是 iPhone 傳過來的直播，Mac 只知道這裡有一塊畫面。Claude 只能從照片認出它在哪，再對那個位置點下去。"],
+    miss: n => [`a11y tree 裡找不到「${n}」`, "手機畫面是 iPhone 傳過來的直播，Mac 只知道這裡有一塊畫面。Claude 只能看照片找出它在哪，再照上方那組座標點下去。"],
     auto: "p0"
   },
   hidden: {
@@ -212,7 +212,7 @@ function render() {
   clearTimeout(timer); sel = null; touched = false;
   document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === tab));
   $("#stage").dataset.tab = tab;
-  $("#lLab").innerHTML = `<i></i>${esc(T.left)}`;
+  $("#lLab").innerHTML = `<i></i>${esc(T.left)}${tab === "mirror" ? `<span class="coord" id="coord"></span>` : ""}`;
   const rBox = $("#rBox");
   if (tab === "hidden") {
     approved = false;
@@ -251,15 +251,14 @@ function select(id) {
   sel = id;
   document.querySelectorAll("#lFit .hit, #rBox .node").forEach(el => el.classList.toggle("sel", el.dataset.id === id));
   document.querySelectorAll("#rBox .node").forEach(el => el.classList.remove("miss"));
-  const cross = $("#cross");
   const hit = $(`#lFit .hit[data-id="${id}"]`);
   const missing = tab === "mirror" && hit;
   if (missing) {
     $(`#rBox .node[data-id="unk"]`).classList.add("miss");
     setCap(T.miss(hit.dataset.name));
-    placeCross(hit);
+    placeTap(hit);
   } else {
-    if (cross) cross.classList.remove("on");
+    document.querySelectorAll("#tap, #coord").forEach(el => el.classList.remove("on"));
     setCap(T.caps[id]);
   }
   const node = $(`#rBox .node[data-id="${missing ? "unk" : id}"]`);
@@ -267,15 +266,14 @@ function select(id) {
   drawWire(true);
 }
 
-function placeCross(hit) {
-  const cross = $("#cross"), mock = $("#lFit .mock");
+function placeTap(hit) {
+  const tap = $("#tap"), coord = $("#coord"), mock = $("#lFit .mock");
   const s = +mock.dataset.s || 1, m = mock.getBoundingClientRect(), r = hit.getBoundingClientRect();
   const x = (r.left + r.width / 2 - m.left) / s, y = (r.top + r.height / 2 - m.top) / s;
-  cross.classList.remove("on");
-  cross.style.left = x + "px"; cross.style.top = y + "px";
-  cross.classList.toggle("flip", x > mock.offsetWidth * .6);
-  cross.classList.toggle("low", y < 70);
-  void cross.offsetWidth; cross.classList.add("on");
+  tap.classList.remove("on"); coord.classList.remove("on");
+  tap.style.left = x + "px"; tap.style.top = y + "px";
+  coord.textContent = `點 (${Math.round(x)}, ${Math.round(y)})`;
+  void tap.offsetWidth; tap.classList.add("on"); coord.classList.add("on");
 }
 
 function fit() {
@@ -327,7 +325,7 @@ function drawWire(animate) {
 }
 
 document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => { if (tab !== b.dataset.t) { tab = b.dataset.t; render(); } });
-addEventListener("resize", () => { fit(); drawWire(); if (sel && tab === "mirror" && $(`#lFit .hit[data-id="${sel}"]`)) placeCross($(`#lFit .hit[data-id="${sel}"]`)); });
+addEventListener("resize", () => { fit(); drawWire(); if (sel && tab === "mirror" && $(`#lFit .hit[data-id="${sel}"]`)) placeTap($(`#lFit .hit[data-id="${sel}"]`)); });
 $("#rBox").addEventListener("scroll", () => drawWire(), true);
 render();
 </script>
