@@ -1,6 +1,6 @@
 ---
 name: html-artifacts
-description: 做自包含的 HTML artifact：計畫、review、報告、研究整理、圖解、prototype、dashboard、自訂編輯器等工作產出，用在 Markdown 會失去結構、互動、導覽，或沒辦法把結果匯出回 agent 的場合。使用者明確要 HTML artifact、互動文件、單檔 prototype、圖解、簡報、報告，或能在瀏覽器打開的成品時用；學習／教學頁改用 html-explainer skill。
+description: 做自包含的 HTML artifact：計畫、review、報告、研究整理、圖解、prototype、dashboard、自訂編輯器等工作產出，用在 Markdown 會失去結構、互動、導覽，或沒辦法把結果匯出回 agent 的場合。使用者明確要 HTML artifact、互動文件、單檔 prototype、圖解、簡報、報告，或能在瀏覽器打開的成品時用；學習／教學頁改用 html-explainer skill；一個畫面、讓讀者點著玩的互動圖改用 explorable skill。
 ---
 
 # HTML Artifacts

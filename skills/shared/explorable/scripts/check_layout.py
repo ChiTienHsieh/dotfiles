@@ -12,12 +12,16 @@ What it does, for each size:
      - every [data-nocut] element shows all of its content (caption, tree...);
      - every [data-fit] element (a scaled mock) stays inside its parent box;
      - no uncaught error and no console error;
-  4. saves one screenshot per tab (with --every: one per click) to --out.
+  4. saves one screenshot per tab (with --every: one per click) to --out
+     (default: <system temp folder>/<page name>-shots, so nothing lands in your repo).
 
 Exit code 0 when every check passes, 1 otherwise.
 """
 import argparse
+import json
+import re
 import sys
+import tempfile
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -33,16 +37,17 @@ SIZES = [
 
 PROBE = """() => {
   const de = document.documentElement, bad = [];
+  const shown = el => el.getClientRects().length > 0;
   if (de.scrollHeight > innerHeight + 1) bad.push(`page scrolls down ${de.scrollHeight - innerHeight}px`);
   if (de.scrollWidth > innerWidth + 1) bad.push(`page scrolls sideways ${de.scrollWidth - innerWidth}px`);
   const name = el => el.id ? '#' + el.id : el.className ? '.' + String(el.className).split(' ')[0] : el.tagName;
   for (const el of document.querySelectorAll('[data-nocut]')) {
-    if (!el.offsetParent) continue;
+    if (!shown(el)) continue;
     const h = el.scrollHeight - el.clientHeight, w = el.scrollWidth - el.clientWidth;
     if (h > 1 || w > 1) bad.push(`${name(el)} cut by ${Math.max(h, w)}px`);
   }
   for (const el of document.querySelectorAll('[data-fit]')) {
-    if (!el.offsetParent) continue;
+    if (!shown(el)) continue;
     const a = el.getBoundingClientRect(), b = el.parentElement.getBoundingClientRect();
     if (a.left < b.left - 1 || a.right > b.right + 1 || a.top < b.top - 1 || a.bottom > b.bottom + 1)
       bad.push(`${name(el)} sticks out of its box`);
@@ -54,7 +59,7 @@ PROBE = """() => {
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("page")
-    ap.add_argument("--out", help="screenshot folder (default: <page>-shots/)")
+    ap.add_argument("--out", help="screenshot folder (default: <temp>/<page>-shots/)")
     ap.add_argument("--browser", default="msedge", choices=["msedge", "chromium"],
                     help="msedge borrows the system Edge; chromium needs `playwright install chromium`")
     ap.add_argument("--executable", help="path to a Chromium binary to use instead")
@@ -62,7 +67,7 @@ def main():
     args = ap.parse_args()
 
     page_path = Path(args.page).resolve()
-    out = Path(args.out) if args.out else page_path.with_name(page_path.stem + "-shots")
+    out = Path(args.out) if args.out else Path(tempfile.gettempdir()) / (page_path.stem + "-shots")
     out.mkdir(parents=True, exist_ok=True)
     failures = []
 
@@ -101,14 +106,15 @@ def main():
                 check(f"[{label}] on open")
                 page.screenshot(path=str(out / f"{tag}-{t + 1}.png"))
                 ids = page.eval_on_selector_all(
-                    "[data-id]", "els => [...new Set(els.filter(e => e.offsetParent).map(e => e.dataset.id))]")
+                    "[data-id]", "els => [...new Set(els.filter(e => e.getClientRects().length).map(e => e.dataset.id))]")
                 for k, pid in enumerate(ids, 1):
-                    page.locator(f'[data-id="{pid}"]').first.click()
+                    page.locator(f"[data-id={json.dumps(pid)}]:visible").first.click()
                     page.wait_for_timeout(120)
                     check(f"[{label}] click {pid}")
                     if args.every:
-                        page.screenshot(path=str(out / f"{tag}-{t + 1}-{k}-{pid}.png"))
-                toggles = page.locator("button[aria-pressed]")
+                        safe = re.sub(r"[^\w-]", "_", pid)
+                        page.screenshot(path=str(out / f"{tag}-{t + 1}-{k}-{safe}.png"))
+                toggles = page.locator("button[aria-pressed]:visible")
                 for k in range(toggles.count()):
                     for flip in range(2):
                         toggles.nth(k).click()
