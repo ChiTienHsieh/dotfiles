@@ -64,6 +64,60 @@ PROBE = """() => {
 }"""
 
 
+def check_page(browser, page_path, out, sizes=SIZES, every=False):
+    """Open page_path at each size in an open Playwright browser; return a list of problems."""
+    failures = []
+    for w, h, tag in sizes:
+        ctx = browser.new_context(viewport={"width": w, "height": h}, reduced_motion="reduce")
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)[:200]))
+        page.on("console", lambda m: m.type == "error" and errors.append(m.text[:200]))
+        page.goto(Path(page_path).resolve().as_uri())
+        page.wait_for_timeout(300)
+
+        def check(where):
+            for problem in page.evaluate(PROBE):
+                failures.append(f"{tag} {w}x{h} | {where}: {problem}")
+            while errors:
+                failures.append(f"{tag} {w}x{h} | {where}: JS error: {errors.pop(0)}")
+
+        def click(target, where):  # something covering a control is a layout bug too
+            try:
+                target.click(timeout=2000)
+            except PlaywrightError:
+                failures.append(f"{tag} {w}x{h} | {where}: could not click it (covered or hidden?)")
+
+        tabs = page.locator("[role=tab]")
+        n_tabs = max(tabs.count(), 1)
+        for t in range(n_tabs):
+            label = "page"
+            if tabs.count():
+                tab = tabs.nth(t)
+                label = (tab.inner_text() or f"tab {t + 1}").strip()
+                click(tab, f"[{label}] tab")
+            page.wait_for_timeout(250)
+            check(f"[{label}] on open")
+            page.screenshot(path=str(Path(out) / f"{tag}-{t + 1}.png"))
+            ids = page.eval_on_selector_all(
+                "[data-id]", "els => [...new Set(els.filter(e => e.getClientRects().length).map(e => e.dataset.id))]")
+            for k, pid in enumerate(ids, 1):
+                click(page.locator(f"[data-id={json.dumps(pid)}]:visible").first, f"[{label}] click {pid}")
+                page.wait_for_timeout(120)
+                check(f"[{label}] click {pid}")
+                if every:
+                    safe = re.sub(r"[^\w-]", "_", pid)
+                    page.screenshot(path=str(Path(out) / f"{tag}-{t + 1}-{k}-{safe}.png"))
+            toggles = page.locator("button[aria-pressed]:visible")
+            for k in range(toggles.count()):
+                for flip in range(2):
+                    click(toggles.nth(k), f"[{label}] toggle {k + 1}")
+                    page.wait_for_timeout(120)
+                    check(f"[{label}] toggle {k + 1} ({'on' if flip == 0 else 'back'})")
+        ctx.close()
+    return failures
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("page")
@@ -77,7 +131,6 @@ def main():
     page_path = Path(args.page).resolve()
     out = Path(args.out) if args.out else Path(tempfile.gettempdir()) / (page_path.stem + "-shots")
     out.mkdir(parents=True, exist_ok=True)
-    failures = []
 
     with sync_playwright() as pw:
         if args.executable:
@@ -87,54 +140,7 @@ def main():
         else:
             launch = {}
         browser = pw.chromium.launch(**launch)
-        for w, h, tag in SIZES:
-            ctx = browser.new_context(viewport={"width": w, "height": h}, reduced_motion="reduce")
-            page = ctx.new_page()
-            errors = []
-            page.on("pageerror", lambda e: errors.append(str(e)[:200]))
-            page.on("console", lambda m: m.type == "error" and errors.append(m.text[:200]))
-            page.goto(page_path.as_uri())
-            page.wait_for_timeout(300)
-
-            def check(where):
-                for problem in page.evaluate(PROBE):
-                    failures.append(f"{tag} {w}x{h} | {where}: {problem}")
-                while errors:
-                    failures.append(f"{tag} {w}x{h} | {where}: JS error: {errors.pop(0)}")
-
-            def click(target, where):  # something covering a control is a layout bug too
-                try:
-                    target.click(timeout=2000)
-                except PlaywrightError:
-                    failures.append(f"{tag} {w}x{h} | {where}: could not click it (covered or hidden?)")
-
-            tabs = page.locator("[role=tab]")
-            n_tabs = max(tabs.count(), 1)
-            for t in range(n_tabs):
-                label = "page"
-                if tabs.count():
-                    tab = tabs.nth(t)
-                    label = (tab.inner_text() or f"tab {t + 1}").strip()
-                    click(tab, f"[{label}] tab")
-                page.wait_for_timeout(250)
-                check(f"[{label}] on open")
-                page.screenshot(path=str(out / f"{tag}-{t + 1}.png"))
-                ids = page.eval_on_selector_all(
-                    "[data-id]", "els => [...new Set(els.filter(e => e.getClientRects().length).map(e => e.dataset.id))]")
-                for k, pid in enumerate(ids, 1):
-                    click(page.locator(f"[data-id={json.dumps(pid)}]:visible").first, f"[{label}] click {pid}")
-                    page.wait_for_timeout(120)
-                    check(f"[{label}] click {pid}")
-                    if args.every:
-                        safe = re.sub(r"[^\w-]", "_", pid)
-                        page.screenshot(path=str(out / f"{tag}-{t + 1}-{k}-{safe}.png"))
-                toggles = page.locator("button[aria-pressed]:visible")
-                for k in range(toggles.count()):
-                    for flip in range(2):
-                        click(toggles.nth(k), f"[{label}] toggle {k + 1}")
-                        page.wait_for_timeout(120)
-                        check(f"[{label}] toggle {k + 1} ({'on' if flip == 0 else 'back'})")
-            ctx.close()
+        failures = check_page(browser, page_path, out, every=args.every)
         browser.close()
 
     if failures:
