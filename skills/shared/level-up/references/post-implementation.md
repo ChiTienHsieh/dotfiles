@@ -6,7 +6,7 @@
 
 - Data model、architecture、user-facing behavior、guardrail/SSOT 改動：agent 必須主動提議 post-implementation quiz。
 - Type/API contracts、permissions、migration、跨 agent workflow 改動：通常也應提議。
-- user 可明確 skip：照 `learning-records.md` 的「跳過事件」靜默記成 workflow event，不改 topic 的學習狀態，接著依一般 review / push 規則繼續。
+- user 可明確 skip：不寫學習紀錄、不改 topic 的學習狀態，接著依一般 review / push 規則繼續。
 - typo、純格式化、機械小改不觸發。
 - 不做 git hook；這是 workflow 規範，不是硬擋。
 
@@ -30,8 +30,8 @@
 ## 交付方式（拆關，不要一次倒完）
 
 - 不要把整篇高密度報告一次送出再考試 —— user 讀不完就是失敗。
-- 照 level-up 主線拆關，一關多大照 Level 0 選的每關的單位：`H`（預設）一關一個決策；`L` 一關一個函式或 schema。關末出該關的 MCQ，user 答對才開下一關。
-- `H`／`M` 的關卡順序沿用上面的 decisions-first 排序；`L` 先講 schema，再沿呼叫順序往下。純機械改動都不開關，收尾一句帶過。
+- 照 level-up 主線拆關，一關多大照開課時定的每關單位：預設一關一個決策；以函式為單位就一關一個函式或 schema。關末出該關的 MCQ，user 答對才開下一關。
+- 以決定或流程為單位時，關卡順序沿用上面的 decisions-first 排序；以函式為單位時先講 schema，再沿呼叫順序往下。純機械改動都不開關，收尾一句帶過。
 - 照 `teaching-engagement.md` 的兩段式排：必要的那段只放 merge／push 前一定要懂、要重新定奪的決策；agent 自己做的決定一律放這段。開場先列幾個有趣那段的主題，user 想聽再上。
 
 ## 題型混用（shotcall ＋ quiz）

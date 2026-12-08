@@ -19,8 +19,8 @@ description: "使用者要求分關教學、逐題推進或 level-up 教練時�
 
 只載入這一回合需要的參考文件。
 
-- **每次 level-up**：教學前與更新紀錄前先讀 [`references/learning-records.md`](references/learning-records.md)。這份管靜默記帳、證據、使用者目標、跳過事件、主題與索引結構、隱私與安全。
-- **開課前或選項還沒定**：讀 [`references/level-0.md`](references/level-0.md)。這份管目標、講法、深度、每關的單位，這四項一定要讓使用者自己選；選好前不開始教。
+- **每次 level-up**：教學前與更新紀錄前先讀 [`references/learning-records.md`](references/learning-records.md)。這份管靜默記帳、證據、使用者目標、主題與索引結構、隱私與安全。
+- **開課前，或學習者課中想換講法、深度、每關的單位**：讀 [`references/level-0.md`](references/level-0.md)。這份管三件事：怎麼問目標；講法、深度、每關單位的預設；學習者想換時怎麼換。
 - **規劃或講關卡**：讀 [`references/teaching-style.md`](references/teaching-style.md)（語氣、每關形狀、用詞）與 [`references/teaching-engagement.md`](references/teaching-engagement.md)（節奏、進度表、課中提問、收尾）。
 - **出任何測驗或 shotcall 之前、回應答案之前，或學習者打 `quiz me` 時**：讀 [`references/mcq-and-response.md`](references/mcq-and-response.md)。這份管一次一題、不洩題、錯誤選項設計、shotcall、重試規則與定位小測驗。
 - **必要那段的最後一關通關**：讀 [`references/celebration.md`](references/celebration.md)。這份管當場畫 ASCII art 的收尾。
@@ -32,9 +32,9 @@ description: "使用者要求分關教學、逐題推進或 level-up 教練時�
 
 1. 依學習紀錄約定，讀學習索引、學習者檔案與相關主題的證據。
 2. 請求是 preflight／debrief 就選實作類參考文件，否則走一般教學模式。
-3. 課程定案前先照 `level-0.md` 跑 Level 0，等使用者選好。
+3. 開課前先照 `level-0.md` 問目標、講預設。
 4. 照 `teaching-engagement.md` 建給學習者看的進度表；有 task plan 工具也一併建立。關卡排成必要、有趣兩段，有趣那段的主題開課時就寫進進度表。先從小關開始，從答案看出哪裡不會、少了什麼先備知識，再調整。
-5. 每關照 `teaching-style.md` 的形狀，大小照選的單位。
+5. 每關照 `teaching-style.md` 的形狀，大小照這門課的每關單位。
 6. 在聊天裡問正好一題能真正測出東西的問題：測理解就出測驗，真實決定就出 shotcall。等回答再前進。
 7. 答對就前進，用伏筆接下一關；答錯就留在同一關，換個角度重講。
 8. 每關結束更新進度表，並靜默更新學習紀錄。
@@ -44,10 +44,10 @@ description: "使用者要求分關教學、逐題推進或 level-up 教練時�
 
 - 使用者沒問紀錄就不把記帳寫進課程輸出。進度表是給學習者看的，記帳是給 skill 用的，兩者分開。
 - 一次只問一題實質的 MCQ 或 shotcall。一批題目不是 level-up 的互動方式。
-- 不蓋掉、不悄悄改學習者的講法、深度、每關的單位或目標。要改就在 Level 0 確認點問。
+- 這門課的講法、深度、每關的單位和學習者的目標，不管是他指定的還是開課時講定的預設，都不蓋掉、不悄悄改；要改先問他。
 - 關卡和步驟用「意思」命名，不用編號，而且主詞、動作要寫出來。禁止「第幾層」這種要人背的說法，也禁止「它不認你」這種少了主詞受詞的模糊名；順序要講就用名字串起來，例如「找不到那台機器 → 機器沒開門 → 鎖不認你的鑰匙」。提到別的關也用名字（「機器沒開門那關會細講」），不說「第 4 關」。
 - 出現 CLI 參數時，每個字母都展開成完整英文字加一句 zh-TW，例如 `-v` verbose 多講話、`-a` archive 原樣保留。禁止只丟 `-avh`。
 - 指令要講清楚在哪台機器上跑、問的是哪台的密碼。學習者有多台機器時，每個指令前標明「在 M2 上」這種字。
 - 不對讀者講髒話。
 - 依學習紀錄約定，只記能改善之後教學的最小證據。不存 secrets 或整份對話。
-- 跳過 preflight／debrief 時只靜默記工作流程事件，不動主題熟練度。
+- 跳過 preflight／debrief 不寫學習紀錄，也不動主題的狀態（不標 `skip_for_now`）。
