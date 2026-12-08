@@ -9,7 +9,8 @@ What it does, for each size:
      and toggles every button[aria-pressed] twice;
   3. after each click checks:
      - the page itself does not scroll (document height and width fit the window);
-     - every [data-nocut] element shows all of its content (caption, tree...);
+     - every [data-nocut] element shows all of its content (caption, tree...) and sits fully
+       inside the window and inside every parent that clips its overflow;
      - every [data-fit] element (a scaled mock) stays inside its parent box;
      - no uncaught error and no console error;
   4. saves one screenshot per tab (with --every: one per click) to --out
@@ -24,7 +25,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error as PlaywrightError, sync_playwright
 
 SIZES = [
     (685, 570, "artifact-pane"),  # the Claude app's artifact pane
@@ -41,15 +42,22 @@ PROBE = """() => {
   if (de.scrollHeight > innerHeight + 1) bad.push(`page scrolls down ${de.scrollHeight - innerHeight}px`);
   if (de.scrollWidth > innerWidth + 1) bad.push(`page scrolls sideways ${de.scrollWidth - innerWidth}px`);
   const name = el => el.id ? '#' + el.id : el.className ? '.' + String(el.className).split(' ')[0] : el.tagName;
+  const outside = (a, b) => a.left < b.left - 1 || a.right > b.right + 1 || a.top < b.top - 1 || a.bottom > b.bottom + 1;
+  const clips = el => { const s = getComputedStyle(el); return s.overflowX !== 'visible' || s.overflowY !== 'visible'; };
+  const win = {left: 0, top: 0, right: innerWidth, bottom: innerHeight};
   for (const el of document.querySelectorAll('[data-nocut]')) {
     if (!shown(el)) continue;
     const h = el.scrollHeight - el.clientHeight, w = el.scrollWidth - el.clientWidth;
-    if (h > 1 || w > 1) bad.push(`${name(el)} cut by ${Math.max(h, w)}px`);
+    if (h > 1 || w > 1) { bad.push(`${name(el)} cut by ${Math.max(h, w)}px`); continue; }
+    const r = el.getBoundingClientRect();
+    if (outside(r, win)) { bad.push(`${name(el)} goes past the window`); continue; }
+    if (getComputedStyle(el).position === 'fixed') continue;  // a fixed box escapes its parents' overflow
+    for (let p = el.parentElement; p && p !== document.body && p !== de; p = p.parentElement)
+      if (clips(p) && outside(r, p.getBoundingClientRect())) { bad.push(`${name(el)} clipped by ${name(p)}`); break; }
   }
   for (const el of document.querySelectorAll('[data-fit]')) {
     if (!shown(el)) continue;
-    const a = el.getBoundingClientRect(), b = el.parentElement.getBoundingClientRect();
-    if (a.left < b.left - 1 || a.right > b.right + 1 || a.top < b.top - 1 || a.bottom > b.bottom + 1)
+    if (outside(el.getBoundingClientRect(), el.parentElement.getBoundingClientRect()))
       bad.push(`${name(el)} sticks out of its box`);
   }
   return bad;
@@ -94,6 +102,12 @@ def main():
                 while errors:
                     failures.append(f"{tag} {w}x{h} | {where}: JS error: {errors.pop(0)}")
 
+            def click(target, where):  # something covering a control is a layout bug too
+                try:
+                    target.click(timeout=2000)
+                except PlaywrightError:
+                    failures.append(f"{tag} {w}x{h} | {where}: could not click it (covered or hidden?)")
+
             tabs = page.locator("[role=tab]")
             n_tabs = max(tabs.count(), 1)
             for t in range(n_tabs):
@@ -101,14 +115,14 @@ def main():
                 if tabs.count():
                     tab = tabs.nth(t)
                     label = (tab.inner_text() or f"tab {t + 1}").strip()
-                    tab.click()
+                    click(tab, f"[{label}] tab")
                 page.wait_for_timeout(250)
                 check(f"[{label}] on open")
                 page.screenshot(path=str(out / f"{tag}-{t + 1}.png"))
                 ids = page.eval_on_selector_all(
                     "[data-id]", "els => [...new Set(els.filter(e => e.getClientRects().length).map(e => e.dataset.id))]")
                 for k, pid in enumerate(ids, 1):
-                    page.locator(f"[data-id={json.dumps(pid)}]:visible").first.click()
+                    click(page.locator(f"[data-id={json.dumps(pid)}]:visible").first, f"[{label}] click {pid}")
                     page.wait_for_timeout(120)
                     check(f"[{label}] click {pid}")
                     if args.every:
@@ -117,7 +131,7 @@ def main():
                 toggles = page.locator("button[aria-pressed]:visible")
                 for k in range(toggles.count()):
                     for flip in range(2):
-                        toggles.nth(k).click()
+                        click(toggles.nth(k), f"[{label}] toggle {k + 1}")
                         page.wait_for_timeout(120)
                         check(f"[{label}] toggle {k + 1} ({'on' if flip == 0 else 'back'})")
             ctx.close()
