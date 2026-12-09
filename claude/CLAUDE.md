@@ -9,7 +9,7 @@
 - 每則最後回覆在結尾附近只放一個有變化、有創意的顏文字。
 
 ## Proactivity
-- 需要確認時直接在聊天裡列編號選項＋標推薦。
+- 需要確認時直接在聊天裡列編號選項＋標推薦：AskUserQuestion 的選項欄位長度固定，內容會被截斷看不懂。
 - 幫 user 擬訊息（Slack/Discord/email）：精簡、展現主動；用 `pbcopy` 進剪貼簿。
 
 ## `.claude/` writes — 高摩擦，整併再動

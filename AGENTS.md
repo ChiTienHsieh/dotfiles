@@ -17,7 +17,7 @@
 ## 自主做完
 
 - 安全、明確的修改：自己走完 review、commit、push 到 `origin`。
-- PR 還開著時，cth 又要了跟這條 PR 同一個目標的修改，就直接加進這條 PR：這個 repo 沒有大團隊在審，拆 PR 只是多等一輪。修改跟這條 PR 的目標無關，或 PR 已經合併，才另開。
+- PR 還開著時，cth 又要了跟這條 PR 同一個目標的修改，就直接加進這條 PR：這個 repo 沒有大團隊在審，拆 PR 只是多等一輪。修改跟這條 PR 的目標無關，或 PR 已經合併，才另開。main 的 ruleset 在有新 commit 時會作廢舊的 approve，所以 cth 已經 approve 過的 PR，加完跟他說一聲要再按一次。
 - 開 PR 後立刻 `gh pr merge --auto --squash`：repo 已允許 auto-merge、只准 squash、main 需要 `ci-gate` 和 `ai-review-gate`（Claude 審一次，判定通過才算過）兩個檢查都過，過了就自動合併，不用等 cth。PR 動到 `.github/CODEOWNERS` 列的路徑（workflow、agent 指示檔、agent 的權限與 hook、安裝流程），還要 cth 在 GitHub 按 approve。這條就是啟用 auto-merge 的授權。
 - `ai-review-gate` 沒過就讀 PR 上的審查留言：意見成立就修；審查沒跑起來就重跑 workflow，重跑還是沒過就停下來回報 cth。留言說審查用的 token 要重新放一份時，只有 cth 能處理，直接回報。
 - 每條 PR 另外有 Codex 審一次，留言的帳號是 `chatgpt-codex-connector[bot]`，通常開 PR 後幾分鐘內出現。它不是必要檢查，沒跑或沒有發現都不影響合併；但它的發現是行內 review 討論串，而 main 的 ruleset 要求所有討論串都解決才能合併，所以發現沒處理完，PR 合併不了。追 CI 時一起讀，每條發現都先在那條討論串回覆，再標成已解決：意見成立就修好，回覆改了什麼；不成立就回覆理由。cth 或其他人留的討論串，留給留言的人標。CI 跑完還沒出現，就留言 `@codex review` 一次；還是沒有就在回報裡提，接著往下做。PR 已經合併才看到發現，就另開 PR 修。
@@ -46,5 +46,5 @@
 
 - 只評這條 PR 改的行。
 - 優先找這幾種改動：放寬約束 coding agent 的規則、權限或 sandbox；削弱 git hook、CI 檢查或測試；把 secret、token、本機路徑或 host 細節寫進追蹤檔（這是公開 repo）。
-- 指示檔只改文字、規則的意思沒變，就放行；不確定意思有沒有變，就當有變，提出來。只提會影響行為、安全或正確性的意見。
+- 指示檔只改文字、規則的意思沒變，就放行；不確定意思有沒有變，就當有變，提出來。只提會影響行為、安全或正確性的意見，缺測試、削弱檢查也算。
 - 用台灣繁體中文回覆。
