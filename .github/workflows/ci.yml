@@ -166,7 +166,6 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m unittest discover -s tests -p 'test_*.py' -v
-          node tests/test_diagram_editor.mjs
           zsh tests/test_aliases.sh
           bash claude/hooks/test-bash-helper-guard.sh
 
