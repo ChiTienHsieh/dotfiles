@@ -1,6 +1,6 @@
 ---
 name: scripted-demo
-description: 用單一 HTML 檔（HTML + CSS + JavaScript）做 scripted demo：照劇本自動演出的互動式操作示範／產品導覽，有假游標、spotlight 聚光、旁白、介紹卡與總結卡，以及上一步、下一步、播放、暫停、速度控制。使用者說「做一個會自己演的 demo」「能上一步下一步的介紹」「導覽」「walkthrough」「product tour」「教學影片但用 HTML 做」「mock 要能自動播放」「把操作流程做成互動示範」，或要給 Teams 遠端教學、操作文件、開會比較設計方案用的示範時，都要用這個 skill，即使沒說出 scripted demo。一般 landing page、圖表、靜態 mock、真的錄螢幕影片，以及文件目錄導覽、code walkthrough 則不適用。
+description: 用單一 HTML 檔（HTML + CSS + JavaScript）做 scripted demo：照劇本自動演出的互動式操作示範／產品導覽，有假游標、spotlight 聚光、旁白、介紹卡與總結卡，以及上一步、下一步、播放、暫停、速度控制。使用者說「做一個會自己演的 demo」「能上一步下一步的介紹」「導覽」「walkthrough」「product tour」「教學影片但用 HTML 做」「mock 要能自動播放」「把操作流程做成互動示範」，或要給 Teams 遠端教學、操作文件、開會比較設計方案用的示範時，都要用這個 skill，即使沒說出 scripted demo。一般 landing page、圖表、靜態 mock、真的錄螢幕影片，以及文件目錄導覽、code walkthrough 則不適用。讓讀者自己點著探索、不自動播放的單畫面互動圖，改用 explorable。
 ---
 
 # Scripted demo
