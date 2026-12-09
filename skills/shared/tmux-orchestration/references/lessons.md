@@ -6,7 +6,7 @@
 
 從 controller 操作 tmux pane 裡的互動式 agent 時看這段。
 
-- `workspace-localuser` 刻意沒有 tmux socket 的存取權；每個 tmux 指令都要走 Guardian 的自動審核。
+- `workspace-local-vm` 刻意沒有 tmux socket 的存取權；每個 tmux 指令都要走 Guardian 的自動審核。
 - 用 `codex --sandbox workspace-write` 啟動 worker。worker 只讀另一個 repo、但要寫報告時，cwd 設成可寫的暫存目錄（例如 `/tmp` 底下）；worker 要改目標 repo 時，cwd 設成那個 repo。
 - 對 agent pane `send-keys` 之前先 capture，確認它沒有停在 AskUserQuestion 或審核 UI 這類互動對話框上。文字加 Enter 送進那個對話框，會替使用者選掉一個選項（2026-07-04）。等使用者回應的對話框只能由使用者操作。
 - Claude Code 的 ghost text（2026-09-29）：閒置時，Claude Code 可能在 `❯` 後面空的輸入框裡顯示一句建議的下一個 prompt。單純 `capture-pane -p` 會丟掉樣式，建議看起來就跟使用者打了還沒送出的文字一模一樣。把它當成使用者的草稿（或 worker 的下一個指示）之前，先跑 `tmux capture-pane -p -e -t PANE | grep -F '<substring>' | cat -v`，substring 從第二個字元開始取：escape code 緊接在第一個字元後面，grep 整句永遠對不上。建議是暗色的：第一個字元是反白（游標），後面接 `^[[0;2m`，例如 `^[[7mR^[[0;2mead .dedup-orch/...`。暗色代表輸入框其實是空的，可以放心用 `agent-send-prompt.sh` 送。不要按一個光禿禿的 Enter 想「清掉」它。文字不是暗色，就是真的還沒送出的草稿：不要蓋掉，問使用者。
@@ -26,7 +26,7 @@ worker 的 commit 被 pre-commit／pre-push hook 擋住時看這段。
 
 - 逐檔檢查、不認得 merge 的 hook，會把 merge 從 main 帶進來、內容沒變的檔案再標一次（它們在自己的 PR 已經過了 CI）。這是誤判，不是違規；但要修還是需要授權。
 - 絕不 `--no-verify` 或任何等效做法（蓋掉 hooksPath、動環境變數）。沒有 hook 擋這件事（2026-07-06）；這是一條長期的 prompt 層規則，規則技術上沒被強制，不等於可以做。
-- 處理順序：(1) 向使用者提長期的修法：把 hook 改成認得 merge，或 commit 一條永久的 ignore 項目（這是 repo／機器的政策，由使用者決定）；(2) 只有使用者已經明確授權了「結果」（例如「兩個都 merge」），而且 hook 是使用者自己機器層的檢查對沒變的檔案誤判時，才可以暫時改磁碟上檢查器自己的 ignore 設定，但要在任務報告裡寫得一清二楚、不進 commit（前面用 `git status --short -- <file>`、後面用 `git show HEAD --stat` 確認），再用 `git restore` 還原（不是 `rm`，那個檔有被追蹤），並跟 HEAD 比 diff 確認每個 byte 都一樣。沒講或沒寫下來 = bypass。拿不準就問。
+- 處理順序：(1) 向使用者提長期的修法：把 hook 改成認得 merge，或 commit 一條永久的 ignore 項目（這是 repo／機器的政策，由使用者決定）；(2) 只有使用者已經明確授權了「結果」（例如「兩個都 merge」），而且 hook 是使用者自己機器層的檢查對沒變的檔案誤判時，才可以暫時改磁碟上檢查器自己的 ignore 設定，但要在任務報告裡寫得一清二楚、不進 commit（前面用 `git status --short -- <file>`、後面用 `git show HEAD --stat` 確認），再用 `git restore` 還原（不是 `rm`，那個檔有被追蹤），並跟 HEAD 比 diff 確認每個 byte 都一樣。沒講或沒寫下來 = bypass。不確定就問。
 
 ## worker prompt
 
