@@ -1,6 +1,6 @@
 # 教學節奏與投入感
 
-每關讓學習者贏一次小的，一關一關往前推。語氣、每關形狀、用詞照 `teaching-style.md`；本檔只管節奏與流程。依 `learning/user-profile.md` 調整。
+每關讓學習者小贏一次，一關一關往前推。語氣、每關形狀、用詞照 `teaching-style.md`；本檔只管節奏與流程。依 `learning/user-profile.md` 調整。
 
 ## 兩段式：先必要，再有趣
 

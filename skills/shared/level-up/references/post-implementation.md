@@ -30,11 +30,11 @@
 
 - user 一次讀不完整篇報告，所以照 level-up 主線拆關，一關多大照開課時定的每關單位：預設一關一個決策；以函式為單位就一關一個函式或 schema。關末出該關的 MCQ，user 答對才開下一關。
 - 以決定或流程為單位時，關卡順序沿用上面的 decisions-first 排序；以函式為單位時先講 schema，再沿呼叫順序往下。純機械改動收尾一句帶過。
-- 照 `teaching-engagement.md` 的兩段式排：必要的那段只放 merge／push 前一定要懂、要重新定奪的決策；agent 自己做的決定一律放這段。開場先列幾個有趣那段的主題，user 想聽再上。
+- 照 `teaching-engagement.md` 的兩段式排：必要的那段只放 merge／push 前一定要懂、要他重新決定的事；agent 自己做的決定一律放這段。開場先列幾個有趣那段的主題，user 想聽再上。
 
 ## 題型混用（shotcall ＋ quiz）
 
-- **agent 決策用 shotcall 重演**：實作期間 agent 自行拍的板（plan deviations、conservative assumptions、選 A 沒選 B 的取捨）→ 攤成 shotcall MCQ：選項擺出當時的可行方案、標出 agent 實際選的＋一句理由，user 重新定奪 —— 維持＝放行，推翻＝開後續修正工單。
+- **agent 決策用 shotcall 重演**：實作期間 agent 自己做的決定（plan deviations、conservative assumptions、選 A 沒選 B 的取捨）改寫成 shotcall MCQ：選項擺出當時的可行方案、標出 agent 實際選的＋一句理由，讓 user 重新決定。維持原本的選擇就是放行，推翻就多一件之後要修的事。
 - **user 理解用 quiz 驗證**：成品懂不懂，走 quiz MCQ（下節規則）。
 - 一關仍一題；decisions-first：先 shotcall 重演，再 quiz 收尾。
 

@@ -26,7 +26,7 @@ worker 的 commit 被 pre-commit／pre-push hook 擋住時看這段。
 
 - 逐檔檢查、不認得 merge 的 hook，會把 merge 從 main 帶進來、內容沒變的檔案再標一次（它們在自己的 PR 已經過了 CI）。這是誤判，不是違規；但要修還是需要授權。
 - 絕不 `--no-verify` 或任何等效做法（蓋掉 hooksPath、動環境變數）。沒有 hook 擋這件事（2026-07-06）；這是一條長期的 prompt 層規則，規則技術上沒被強制，不等於可以做。
-- 處理順序：(1) 向使用者提長期的修法：把 hook 改成認得 merge，或 commit 一條永久的 ignore 項目（這是 repo／機器的政策，由使用者決定）；(2) 只有使用者已經明確授權了「結果」（例如「兩個都 merge」），而且 hook 是使用者自己機器層的檢查對沒變的檔案誤判時，才可以暫時改磁碟上檢查器自己的 ignore 設定，但要在任務報告裡寫得一清二楚、不進 commit（前面用 `git status --short -- <file>`、後面用 `git show HEAD --stat` 確認），再用 `git restore` 還原（不是 `rm`，那個檔有被追蹤），並跟 HEAD 比 diff 確認每個 byte 都一樣。沒講或沒寫下來 = bypass。拿不準就問。
+- 處理順序：(1) 向使用者提長期的修法：把 hook 改成認得 merge，或 commit 一條永久的 ignore 項目（這是 repo／機器的政策，由使用者決定）；(2) 只有使用者已經明確授權了「結果」（例如「兩個都 merge」），而且 hook 是使用者自己機器層的檢查對沒變的檔案誤判時，才可以暫時改磁碟上檢查器自己的 ignore 設定，但要在任務報告裡寫得一清二楚、不進 commit（前面用 `git status --short -- <file>`、後面用 `git show HEAD --stat` 確認），再用 `git restore` 還原（不是 `rm`，那個檔有被追蹤），並跟 HEAD 比 diff 確認每個 byte 都一樣。沒講或沒寫下來 = bypass。不確定就問。
 
 ## worker prompt
 
