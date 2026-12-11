@@ -13,6 +13,7 @@ What it does, for each size:
      - every [data-nocut] element shows all of its content (caption, tree...) and sits fully
        inside the window and inside every parent that clips its overflow;
      - every [data-fit] element (a scaled mock) stays inside its parent box;
+     - no [data-nocut] or [data-fit] element overlaps another one;
      - no uncaught error and no console error;
   4. saves one screenshot per tab (with --every: one per click) to --out
      (default: <system temp folder>/<page name>-shots, so nothing lands in your repo).
@@ -62,6 +63,14 @@ PROBE = """() => {
     if (outside(el.getBoundingClientRect(), el.parentElement.getBoundingClientRect()))
       bad.push(`${name(el)} sticks out of its box`);
   }
+  // a caption or a mock that another one covers is cut too, even when each fits its own box
+  const marked = [...document.querySelectorAll('[data-nocut],[data-fit]')].filter(el => shown(el) && getComputedStyle(el).visibility !== 'hidden');
+  marked.forEach((a, i) => marked.slice(i + 1).forEach(b => {
+    if (a.contains(b) || b.contains(a)) return;
+    const r = a.getBoundingClientRect(), q = b.getBoundingClientRect();
+    if (Math.min(r.right, q.right) - Math.max(r.left, q.left) > 1 && Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 1)
+      bad.push(`${name(a)} overlaps ${name(b)}`);
+  }));
   return bad;
 }"""
 

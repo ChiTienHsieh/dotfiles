@@ -87,6 +87,10 @@ class CheckLayoutTests(unittest.TestCase):
     def test_next_step_that_never_ends(self):
         self.assertIn("still enabled after", self.problems("<button data-step>下一步</button>"))
 
+    def test_mock_covering_the_caption(self):
+        body = "<div data-fit style='height:80px'></div><p data-nocut style='margin:-40px 0 0'>字幕</p>"
+        self.assertIn("overlaps", self.problems(body))
+
     def test_js_error(self):
         self.assertIn("JS error", self.problems("<script>throw new Error('boom')</script>"))
 
