@@ -79,6 +79,6 @@ description: 做一個畫面裝得下、讓讀者自己點著玩的單檔 HTML �
    ```bash
    uv run --with playwright python <skill>/scripts/check_layout.py <檔名>.html
    ```
-   會在 6 種視窗大小（含 artifact 視窗和手機）把每個分頁、每個 `data-id`、每個開關（`button[aria-pressed]`）都點一遍，把掛 `data-step` 的「下一步」按鈕一路按到最後，檢查頁面不會捲動、`[data-nocut]`（字幕、清單，連清單的每一行也要掛，省略號也算切掉）沒有被切掉、`[data-fit]`（mock）沒有超出窗格、沒有 JS 錯誤。截圖存在系統暫存資料夾的 `<檔名>-shots/`，不會落進 repo；要換地方用 `--out`。預設借用系統的 Edge；沒有 Edge 就加 `--browser chromium`，或用 `--executable` 指定瀏覽器。
+   會在 6 種視窗大小（含 artifact 視窗和手機）把每個分頁、每個 `data-id`、每個開關（`button[aria-pressed]`）都點一遍，把掛 `data-step` 的「下一步」按鈕一路按到最後，檢查頁面不會捲動、`[data-nocut]`（字幕、清單，連清單的每一行也要掛，省略號也算切掉）沒有被切掉、`[data-fit]`（mock）沒有超出窗格、這兩種沒有互相蓋住、沒有 JS 錯誤。截圖存在系統暫存資料夾的 `<檔名>-shots/`，不會落進 repo；要換地方用 `--out`。預設借用系統的 Edge；沒有 Edge 就加 `--browser chromium`，或用 `--executable` 指定瀏覽器。
 4. 至少親眼看 artifact 視窗和手機各一張截圖（有路線的話加 `--every`，每一步都存一張）：線和對話泡泡有沒有擋到字、mock 裡的字有沒有小到讀不清楚。修到檢查全過。
 5. 交付：發布成 artifact（或給檔案路徑），用一兩句話說每個分頁要點什麼。
