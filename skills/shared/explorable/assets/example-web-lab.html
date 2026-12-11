@@ -224,7 +224,7 @@ new ResizeObserver(() => { const s = view.clientWidth + "x" + view.clientHeight;
 const C = {blue: "#8be9fd", gold: "#ffb86c", green: "#69d2a0", claude: "#d6bcff", ink: "#f8f8f2", dim: "#9ea9d2", line: "#5a5f7d", region: "#6272a4", regionInk: "#bd93f9", node: "#343746", lit: "#44475a", bg: "#282a36"};
 const NODES = {
   phone: ["你的手機", "記帳 App"], gate: ["登入保護", "Vercel"], stat: ["靜態檔案", "index.html 等"], build: ["建置", "build"],
-  fn: ["Functions /api", "data・write"], vault: ["環境變數", "GITHUB_TOKEN"], github: ["GitHub", "私人 repo"], claude: ["Claude／Codex", "git push"]
+  fn: ["Functions /api", "list・save"], vault: ["環境變數", "GITHUB_TOKEN"], github: ["GitHub", "私人 repo"], claude: ["Claude／Codex", "git push"]
 };
 /* box positions as [x, y, w, h] fractions of the stage: one set for a wide stage, one for a tall one */
 const WIDE = {region: [.22, .04, .51, .92], phone: [.02, .33, .165, .3], gate: [.25, .4, .12, .19], stat: [.4, .09, .145, .23], build: [.565, .09, .145, .23],
@@ -254,14 +254,14 @@ const SCEN = [
     M([["gate-stat", -1], ["phone-gate", -1]], "靜態檔案：食譜拿去", "green", "index.html 和 JS 檔整包送到你的手機。網頁送來的是「食譜」（程式碼），拿到的人每一行都翻得到。"),
     P("phone", "手機：開煮", "瀏覽器照著食譜現煮出畫面。裝成 App 的版本更快：先開手機裡存的那份，同時問 Vercel 有沒有新版。")]],
   ["讀最新資料", [
-    M([["phone-gate", 1], ["gate-fn", 1]], "手機：有新的嗎？", "blue", "頁面去敲 /api/data 這個 endpoint（後端開給人敲的網址）：「我手上是這一版的資料，有比較新的嗎？」"),
-    P("fn", "Function：我來處理", "/api/data 背後是一個 Function（Vercel Functions）：只在伺服器上跑、不會送到你手機的後端程式。"),
+    M([["phone-gate", 1], ["gate-fn", 1]], "手機：有新的嗎？", "blue", "頁面去敲 /api/list 這個 endpoint（後端開給人敲的網址）：「我手上是這一版的資料，有比較新的嗎？」"),
+    P("fn", "Function：我來處理", "/api/list 背後是一個 Function（Vercel Functions）：只在伺服器上跑、不會送到你手機的後端程式。"),
     S("fn-vault", -1, "環境變數：鑰匙借你", "gold", "環境變數（Environment Variables）是伺服器上的保險箱，鑰匙不寫進程式碼。Function 從裡面拿出 GITHUB_TOKEN 這把鑰匙。"),
     S("fn-github", 1, "Function：最新的給我", "gold", "Function 帶著鑰匙去問 GitHub：私人 repo（放檔案的倉庫）最新一次存檔（commit）是哪一筆？"),
     S("fn-github", -1, "GitHub：拿去", "green", "GitHub 把資料打包送回來。"),
     M([["gate-fn", -1], ["phone-gate", -1]], "Function：資料給你", "green", "只有資料回到手機，鑰匙留在 Vercel。畫面上的數字就更新了。")]],
   ["在 App 記一筆", [
-    M([["phone-gate", 1], ["gate-fn", 1]], "手機：這筆幫我存", "blue", "你在頁面上記了一筆帳，頁面把它送到 /api/write 這個 endpoint，交給後面的 Function。"),
+    M([["phone-gate", 1], ["gate-fn", 1]], "手機：這筆幫我存", "blue", "你在頁面上記了一筆帳，頁面把它送到 /api/save 這個 endpoint，交給後面的 Function。"),
     S("fn-vault", -1, "環境變數：鑰匙借你", "gold", "Function 一樣先從保險箱拿鑰匙。"),
     S("fn-github", 1, "Function：幫我存檔", "gold", "Function 把這筆存進 GitHub。每存一次就是一個 commit（存檔紀錄），之後隨時翻得回去。"),
     S("fn-github", -1, "GitHub：存好了", "green", "GitHub 回「存好了」。"),
@@ -269,8 +269,8 @@ const SCEN = [
   ["Claude 記一筆", [
     S("claude-github", 1, "Claude：這筆我直接存", "claude", "你在聊天裡跟 Claude 說「午餐 120 元」，Claude 寫成一個資料檔，直接存進 GitHub（git push），完全沒經過 Vercel。"),
     S("github-build", 1, "GitHub：有新東西喔", "blue", "GitHub 通知 Vercel：有新的存檔。"),
-    P("build", "建置：只改資料？沒我的事", "Vercel 先看這次改到哪：只改了資料（data/ 資料夾），網頁本身沒變，不用重做。"),
-    M([["phone-gate", 1], ["gate-fn", 1], ["fn-github", 1]], "手機：有新的嗎？", "blue", "下次你打開 App，頁面一樣去敲 /api/data，問有沒有新資料。"),
+    P("build", "建置：只改資料？沒我的事", "Vercel 先看這次改到哪：只改了帳目（records/ 資料夾），網頁本身沒變，不用重做。"),
+    M([["phone-gate", 1], ["gate-fn", 1], ["fn-github", 1]], "手機：有新的嗎？", "blue", "下次你打開 App，頁面一樣去敲 /api/list，問有沒有新資料。"),
     M([["fn-github", -1], ["gate-fn", -1], ["phone-gate", -1]], "Function：多了一筆喔", "green", "Claude 剛記的那一筆，就出現在你的畫面上。")]],
   ["改程式上線", [
     S("claude-github", 1, "Claude：程式改好了", "claude", "例如要頁面多算「這個月平均一天花多少」：Claude 改好頁面的程式，測試全過才送進 GitHub。"),
