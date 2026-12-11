@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>網頁拆解實驗室</title>
+<style>
+/* VOICE everyday learning, curious and exact, like a 3Blue1Brown frame
+   IDEA a lab bench that fits one screen: one experiment at a time, nothing to scroll
+   PICTURE a browser you can strip bare; a route map where talking tokens glide between the phone, Vercel and GitHub
+   COLOUR gu-log's Dracula night: #282a36 ground, #343746 cards, #cecdda text, pink #ff79c6 for what you touch;
+          on the map cyan requests, orange the key, green answers and files, lavender the AI agent
+   TYPE system fonts only (Inter / Noto Sans TC / JetBrains Mono when installed); no web font, so the file works offline and in the Claude app
+   LAYOUT top bar with two tabs; each tab fills the rest of the screen; caption and controls pinned at the bottom */
+:root{color-scheme:dark;--bg:#282a36;--panel:#343746;--line:#44475a;--ink:#cecdda;--bright:#f8f8f2;--dim:#9ea9d2;--accent:#ff79c6;--on-accent:#282a36;--accent-soft:#ff79c61f;--blue:#8be9fd;--gold:#ffb86c;--green:#69d2a0;--claude:#d6bcff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink)}
+body{font:15px/1.6 Inter,"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow:hidden}
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px 18px;padding:10px max(3vw,14px) 0;border-bottom:1px solid var(--line)}
+h1{font:700 clamp(20px,3vw,25px)/1.1 Inter,"Noto Sans TC",system-ui,sans-serif;color:var(--bright);margin:0 auto 12px 0;letter-spacing:.01em}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;min-height:40px;padding:0 16px;cursor:pointer;white-space:nowrap}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tabs{display:flex;gap:4px}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:0 8px;min-height:44px;color:var(--dim)}
+.tabs button:hover{color:var(--bright)}
+.tabs button[aria-selected=true]{color:var(--bright);border-bottom-color:var(--accent);font-weight:700}
+.panel{height:100%;overflow:auto;padding:12px max(3vw,14px);display:none}
+.panel.on{display:grid}
+/* "one rule at a time" tab */
+#pCSS{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;gap:10px 16px}
+.browser{border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#fff;display:flex;flex-direction:column;min-height:250px}
+.chrome{display:flex;align-items:center;gap:6px;padding:7px 10px;background:#e9e9ec;border-bottom:1px solid #d4d4d8}
+.chrome i{width:10px;height:10px;border-radius:50%;background:#ff5f57}.chrome i:nth-child(2){background:#febc2e}.chrome i:nth-child(3){background:#28c840}
+.url{flex:1;margin-left:6px;background:#fff;border-radius:6px;padding:2px 10px;font:12px/1.5 system-ui,sans-serif;color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.view{flex:1;min-height:0;background:#fff;padding:16px 14px;overflow:auto;transition:background .3s}
+.code{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 0;font:12px/1.5 "JetBrains Mono",ui-monospace,Menlo,monospace;overflow-y:auto;min-height:250px}
+.rule{padding:5px 14px;border-left:3px solid transparent;opacity:.3;transition:opacity .25s,background .25s}
+.rule pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+.rule.on{opacity:1}
+.rule.new{background:var(--accent-soft);border-left-color:var(--accent)}
+.rule.none{opacity:1}
+.why{font:13px/1.4 "Noto Sans TC",system-ui,sans-serif;color:var(--dim);margin-bottom:2px}
+.rule.on .why{color:var(--accent)}
+.say{grid-column:1/-1;margin:0;min-height:3.2em}
+.say b{color:var(--accent);font-weight:700}
+.cbar{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.cbar input{width:100%;accent-color:var(--accent);height:40px}
+/* route map tab */
+#pRoute{grid-template-rows:auto minmax(200px,1fr) auto;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{flex:none;font-size:14px;padding:0 12px}
+.chips button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);font-weight:700}
+.stage{position:relative;border-radius:14px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+.stage svg{position:absolute;inset:0;width:100%;height:100%}
+.stage text{font-family:Inter,"Noto Sans TC",system-ui,sans-serif}
+.finds{position:absolute;inset:0;display:none;grid-template-columns:repeat(3,minmax(0,1fr));align-content:center;gap:16px;padding:20px;overflow:auto;background:var(--bg)}
+.finds.on{display:grid}
+.find{border-top:3px solid var(--accent);padding-top:10px}
+.find:nth-child(2){border-color:var(--gold)}.find:nth-child(3){border-color:var(--blue)}
+.find b{display:block;font:700 17px/1.35 Inter,"Noto Sans TC",sans-serif;color:var(--bright);margin-bottom:6px}
+.rbar{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;align-items:center}
+.prog{grid-column:1/-1;height:3px;border-radius:2px;background:var(--line);overflow:hidden;visibility:hidden}
+.prog.on{visibility:visible}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--claude))}
+.cap{grid-column:1/-1;margin:0;height:4.8em;overflow:hidden}
+.cap b{display:block;font-weight:700;color:var(--bright)}
+.ctl{display:flex;gap:8px;align-items:center}
+#sPlay{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700;min-width:76px}
+.dots{display:flex;flex-wrap:wrap;gap:6px}
+.dots button{position:relative;min-height:26px;min-width:26px;padding:0;border-radius:50%;font-size:12px;color:var(--dim)}
+.dots button::after{content:"";position:absolute;inset:-4px}
+.dots button.cur{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+.count{display:none;color:var(--dim);font-size:13px}
+.ring{animation:ring 1.5s ease-out infinite}
+@keyframes ring{from{stroke-opacity:.9;stroke-width:2}to{stroke-opacity:0;stroke-width:16}}
+@media(max-width:640px){
+  .top h1{display:none}
+  #pCSS{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(150px,1fr) auto auto auto}
+  .browser{min-height:0}
+  .view{padding:10px 8px}
+  .code{min-height:0;overflow:visible;font-size:11px;line-height:1.35}
+  .why{font-size:12px}
+  .rule:not(.new):not(.none){display:none}
+  .chips button{min-height:34px;font-size:13px;padding:0 10px}
+  .cap{height:6.4em}
+  .finds{grid-template-columns:minmax(0,1fr);align-content:start;gap:12px;padding:14px}
+  .find b{font-size:16px;margin-bottom:2px}
+}
+@media(max-width:420px){.dots{display:none}.count{display:inline}}
+@media(max-height:470px){
+  .top h1{display:none}
+  .panel{padding:8px max(3vw,14px)}
+  #pRoute{gap:6px;grid-template-rows:auto minmax(150px,1fr) auto}
+  .chips button{min-height:32px;font-size:13px}
+  .cap{height:3.2em}
+  .cap b{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.prog{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="top">
+  <h1>網頁拆解實驗室</h1>
+  <div class="tabs" role="tablist">
+    <button id="tCSS" role="tab" aria-selected="false" aria-controls="pCSS" type="button">CSS 一條一條加</button>
+    <button id="tRoute" role="tab" aria-selected="true" aria-controls="pRoute" type="button">你記的一筆帳怎麼跑</button>
+  </div>
+</div>
+
+<section class="panel" id="pCSS" role="tabpanel" aria-labelledby="tCSS">
+  <div class="browser" aria-label="示範用的瀏覽器視窗">
+    <div class="chrome"><i></i><i></i><i></i><div class="url">記帳 App 示範頁（數字是範例）</div></div>
+    <div class="view" id="view"><div id="host" data-fit></div></div>
+  </div>
+  <div class="code" id="code" aria-label="已經加上的 CSS"></div>
+  <p class="say" id="say" data-nocut></p>
+  <div class="cbar" data-nocut>
+    <button id="prev" type="button" aria-label="少一條 CSS">‹</button>
+    <input id="slide" type="range" min="0" max="7" value="0" aria-label="加上幾條 CSS">
+    <button id="next" type="button" aria-label="多一條 CSS" data-step>›</button>
+  </div>
+</section>
+
+<section class="panel on" id="pRoute" role="tabpanel" aria-labelledby="tRoute">
+  <div class="chips" id="chips" role="group" aria-label="情境"></div>
+  <div class="stage"><svg id="map" role="img" aria-label="手機、Vercel、GitHub 之間的路線圖"></svg>
+    <div class="finds" id="finds" data-nocut>
+      <div class="find"><b>頁面整包在你手上</b>HTML、CSS、JS 都送到你的手機，拿到的人每一行都翻得到。所以不能給人看的東西，不放進頁面。</div>
+      <div class="find"><b>鑰匙不離開伺服器</b>GITHUB_TOKEN 只在 Vercel 的保險箱和 GitHub 之間走。你的手機拿到的是資料，從來不是鑰匙。</div>
+      <div class="find"><b>資料和程式分開走</b>Claude 記帳直接存進 GitHub，不用重做網頁；改到頁面的程式，才 build 一份新的上架。</div>
+    </div>
+  </div>
+  <div class="rbar" id="rbar">
+    <div class="prog" id="prog" aria-hidden="true"><i></i></div>
+    <p class="cap" id="cap" aria-live="polite" data-nocut></p>
+    <div class="ctl" data-nocut>
+      <button id="sPrev" type="button" aria-label="上一步">‹</button>
+      <button id="sPlay" type="button">播放</button>
+      <button id="sNext" type="button" aria-label="下一步" data-step>›</button>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="dots" id="dots" aria-label="跳到第幾步"></div>
+  </div>
+</section>
+</div>
+
+<script>
+{
+const esc = s => String(s).replace(/[&<>"']/g, m => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"}[m]));
+/* ---------- one rule at a time ---------- */
+const HTML = `<article class="card">
+  <h1>這個月還可以花</h1>
+  <p class="big">8,400 <small>元</small></p>
+  <ul class="bars">
+    <li style="--p:72%">餐費 7,200 / 10,000</li>
+    <li style="--p:40%">交通 1,200 / 3,000</li>
+  </ul>
+  <button>記一筆</button>
+  <a href="#">看全部明細</a>
+</article>`;
+const RULES = [
+  ["換字型：預設的襯線字換成黑體", `.card {\n  font-family: system-ui, "PingFang TC", sans-serif;\n}`],
+  ["變成卡片：白底、內距、圓角、影子", `.card {\n  background: #fff;\n  padding: 18px;\n  border-radius: 16px;\n  box-shadow: 0 4px 16px #0002;\n  max-width: 300px;\n}`],
+  ["標題縮小、變灰，讓位給數字", `.card h1 {\n  font-size: 15px;\n  font-weight: 500;\n  color: #666;\n  margin: 0;\n}`],
+  ["數字放大，這頁的主角", `.big {\n  font-size: 44px;\n  font-weight: 700;\n  margin: 2px 0 10px;\n}`],
+  ["清單變進度條，長度用 HTML 裡的 --p", `.bars { padding: 0; margin: 0 0 12px; }\n.bars li {\n  list-style: none;\n  margin: 6px 0;\n  padding: 5px 12px;\n  border-radius: 99px;\n  background: linear-gradient(90deg,\n    #d9cdf0 var(--p), #eee 0);\n}`],
+  ["按鈕變成紫色膠囊", `button {\n  background: #6B4CA0;\n  color: #fff;\n  border: 0;\n  border-radius: 99px;\n  height: 44px;\n  padding: 0 22px;\n  font: inherit;\n}`],
+  ["連結去掉底線，改成同一個紫色", `a {\n  margin-left: 12px;\n  color: #6B4CA0;\n  text-decoration: none;\n}`]
+];
+const SAY = [
+  "<b>0 條 CSS。</b>這就是瀏覽器拿到純 HTML 的樣子：襯線字（筆畫尾端帶小勾的字）、黑點清單、灰色按鈕、藍色底線連結。東西都在，只是沒人打扮。",
+  "<b>1 條。</b>只換字型，整頁就從論文的感覺變成 App 的感覺。",
+  "<b>2 條。</b>同樣的內容，有了底色、圓角和影子，看起來就是一張卡片。",
+  "<b>3 條。</b>標題退成小灰字。CSS 有一大半的工作，就是決定誰大誰小。",
+  "<b>4 條。</b>數字放大，眼睛第一個看到的就是它。",
+  "<b>5 條。</b>HTML 裡的 style=\"--p:72%\" 原本什麼都沒做，現在被 CSS 拿來當進度條的長度。",
+  "<b>6 條。</b>按鈕換成膠囊：44 px 高，手指剛好按得到。",
+  "<b>7 條，完成。</b>HTML 一個字都沒改。拉回 0 條比比看：骨架（HTML）是同一副，換的只有外觀（CSS）。"
+];
+const host = document.getElementById("host"), view = document.getElementById("view");
+host.style.all = "initial";
+host.style.display = "flow-root";  /* keeps the demo's first and last margins inside, so offsetHeight is the real height */
+/* the demo lives in a shadow root: the CSS being taught never touches this page, and this page's CSS never reaches the demo */
+const root = host.attachShadow({mode: "open"});
+root.innerHTML = `<style id="s"></style>${HTML}`;
+root.querySelector("a").addEventListener("click", e => e.preventDefault());
+const sEl = root.getElementById("s");
+const code = document.getElementById("code");
+code.innerHTML = `<div class="rule none" id="none"><div class="why">還沒有任何 CSS，按 › 加第一條</div></div>` + RULES.map((r, i) => `<div class="rule" data-i="${i}"><div class="why"></div><pre></pre></div>`).join("");
+code.querySelectorAll(".rule[data-i]").forEach((el, i) => { el.querySelector(".why").textContent = (i + 1) + ". " + RULES[i][0]; el.querySelector("pre").textContent = RULES[i][1]; });
+const slide = document.getElementById("slide");
+const say = document.getElementById("say");
+/* shrink the demo card to fit the fake browser instead of letting it scroll */
+const fitCard = () => {
+  host.style.zoom = "1";
+  const cs = getComputedStyle(view), avail = view.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), need = host.offsetHeight;
+  host.style.zoom = need > avail && avail > 60 ? String(Math.max(.45, avail / need)) : "1";
+};
+const setCSS = n => {
+  n = Math.max(0, Math.min(RULES.length, n));
+  slide.value = n;
+  sEl.textContent = RULES.slice(0, n).map(r => r[1]).join("\n");
+  const rules = code.querySelectorAll(".rule[data-i]");
+  rules.forEach((el, i) => { el.classList.toggle("on", i < n); el.classList.toggle("new", i === n - 1); });
+  document.getElementById("none").style.display = n ? "none" : "";
+  say.innerHTML = SAY[n];
+  view.style.background = n >= 2 ? "#f2f2f5" : "#fff";
+  document.getElementById("prev").disabled = n === 0;
+  document.getElementById("next").disabled = n === RULES.length;
+  if (n && code.scrollHeight > code.clientHeight) code.scrollTo({top: Math.max(0, rules[n - 1].offsetTop - 8), behavior: "smooth"}); else code.scrollTo({top: 0});
+  fitCard();
+};
+slide.addEventListener("input", () => setCSS(+slide.value));
+document.getElementById("prev").addEventListener("click", () => setCSS(+slide.value - 1));
+document.getElementById("next").addEventListener("click", () => setCSS(+slide.value + 1));
+let viewSize = "";
+new ResizeObserver(() => { const s = view.clientWidth + "x" + view.clientHeight; if (view.clientWidth && s !== viewSize) { viewSize = s; fitCard(); } }).observe(view);
+
+/* ---------- route map ---------- */
+const C = {blue: "#8be9fd", gold: "#ffb86c", green: "#69d2a0", claude: "#d6bcff", ink: "#f8f8f2", dim: "#9ea9d2", line: "#5a5f7d", region: "#6272a4", regionInk: "#bd93f9", node: "#343746", lit: "#44475a", bg: "#282a36"};
+const NODES = {
+  phone: ["你的手機", "記帳 App"], gate: ["登入保護", "Vercel"], stat: ["靜態檔案", "index.html 等"], build: ["建置", "build"],
+  fn: ["Functions /api", "list・save"], vault: ["環境變數", "GITHUB_TOKEN"], github: ["GitHub", "私人 repo"], claude: ["Claude／Codex", "git push"]
+};
+/* box positions as [x, y, w, h] fractions of the stage: one set for a wide stage, one for a tall one */
+const WIDE = {region: [.22, .04, .51, .92], phone: [.02, .33, .165, .3], gate: [.25, .4, .12, .19], stat: [.4, .09, .145, .23], build: [.565, .09, .145, .23],
+  fn: [.4, .4, .31, .19], vault: [.4, .69, .31, .2], github: [.775, .4, .2, .2], claude: [.775, .08, .2, .2]};
+const TALL = {region: [.02, .15, .96, .68], phone: [.27, .015, .46, .12], gate: [.31, .205, .38, .12], stat: [.05, .355, .42, .12], build: [.53, .355, .42, .12],
+  fn: [.05, .505, .9, .12], vault: [.12, .655, .44, .12], github: [.53, .855, .42, .13], claude: [.05, .855, .42, .13]};
+/* edge points: [box, fx, fy] on a box, or [fx, null, fy] on the stage */
+const EDGES = {
+  "phone-gate": w => w ? [["phone", 1, .5], ["gate", 0, .5]] : [["phone", .5, 1], ["gate", .5, 0]],
+  "gate-stat": w => w ? [["gate", .7, 0], ["stat", .2, 1]] : [["gate", .15, 1], ["stat", .55, 0]],
+  "gate-fn": w => w ? [["gate", 1, .5], ["fn", 0, .5]] : [["gate", .5, 1], ["fn", .5, 0]],
+  "fn-vault": w => w ? [["fn", .5, 1], ["vault", .5, 0]] : [["fn", .32, 1], ["vault", .5, 0]],
+  "fn-github": w => w ? [["fn", 1, .5], ["github", 0, .5]] : [["fn", .767, 1], ["github", .5, 0]],
+  "claude-github": w => w ? [["claude", .5, 1], ["github", .5, 0]] : [["claude", 1, .5], ["github", 0, .5]],
+  "github-build": w => w ? [["github", .25, 0], ["build", 1, .7]] : [["github", 1, .3], [.965, null, .894], [.965, null, .415], ["build", 1, .5]],
+  "build-stat": w => [["build", 0, .5], ["stat", 1, .5]]
+};
+/* a step is a token gliding along edges (S one edge, M several; direction 1 or -1), or a pulse on one box (P) */
+const S = (e, d, tok, c, t) => ({es: [[e, d]], tok, c, t});
+const M = (es, tok, c, t) => ({es, tok, c, t});
+const P = (node, tok, t) => ({pulse: node, tok, t});
+const SCEN = [
+  ["打開網站", [
+    S("phone-gate", 1, "手機：首頁拿來", "blue", "你打開記帳 App（一個網頁 App），手機跟 Vercel（放網站的雲端主機）要首頁。"),
+    P("gate", "登入保護：你哪位？", "Vercel 的登入保護（Deployment Protection）先確認你登入過。沒登入，後面的東西一個都拿不到。"),
+    S("gate-stat", 1, "登入保護：放行", "green", "確認過了，放行。靜態檔案（static files）就是做好擺著的現成檔案，誰來要都給同一份。"),
+    M([["gate-stat", -1], ["phone-gate", -1]], "靜態檔案：食譜拿去", "green", "index.html 和 JS 檔整包送到你的手機。網頁送來的是「食譜」（程式碼），拿到的人每一行都翻得到。"),
+    P("phone", "手機：開煮", "瀏覽器照著食譜現煮出畫面。裝成 App 的版本更快：先開手機裡存的那份，同時問 Vercel 有沒有新版。")]],
+  ["讀最新資料", [
+    M([["phone-gate", 1], ["gate-fn", 1]], "手機：有新的嗎？", "blue", "頁面去敲 /api/list 這個 endpoint（後端開給人敲的網址）：「我手上是這一版的資料，有比較新的嗎？」"),
+    P("fn", "Function：我來處理", "/api/list 背後是一個 Function（Vercel Functions）：只在伺服器上跑、不會送到你手機的後端程式。"),
+    S("fn-vault", -1, "環境變數：鑰匙借你", "gold", "環境變數（Environment Variables）是伺服器上的保險箱，鑰匙不寫進程式碼。Function 從裡面拿出 GITHUB_TOKEN 這把鑰匙。"),
+    S("fn-github", 1, "Function：最新的給我", "gold", "Function 帶著鑰匙去問 GitHub：私人 repo（放檔案的倉庫）最新一次存檔（commit）是哪一筆？"),
+    S("fn-github", -1, "GitHub：拿去", "green", "GitHub 把資料打包送回來。"),
+    M([["gate-fn", -1], ["phone-gate", -1]], "Function：資料給你", "green", "只有資料回到手機，鑰匙留在 Vercel。畫面上的數字就更新了。")]],
+  ["在 App 記一筆", [
+    M([["phone-gate", 1], ["gate-fn", 1]], "手機：這筆幫我存", "blue", "你在頁面上記了一筆帳，頁面把它送到 /api/save 這個 endpoint，交給後面的 Function。"),
+    S("fn-vault", -1, "環境變數：鑰匙借你", "gold", "Function 一樣先從保險箱拿鑰匙。"),
+    S("fn-github", 1, "Function：幫我存檔", "gold", "Function 把這筆存進 GitHub。每存一次就是一個 commit（存檔紀錄），之後隨時翻得回去。"),
+    S("fn-github", -1, "GitHub：存好了", "green", "GitHub 回「存好了」。"),
+    M([["gate-fn", -1], ["phone-gate", -1]], "Function：搞定", "green", "手機收到回覆，這一筆就存好了。")]],
+  ["Claude 記一筆", [
+    S("claude-github", 1, "Claude：這筆我直接存", "claude", "你在聊天裡跟 Claude 說「午餐 120 元」，Claude 寫成一個資料檔，直接存進 GitHub（git push），完全沒經過 Vercel。"),
+    S("github-build", 1, "GitHub：有新東西喔", "blue", "GitHub 通知 Vercel：有新的存檔。"),
+    P("build", "建置：只改資料？沒我的事", "Vercel 先看這次改到哪：只改了帳目（records/ 資料夾），網頁本身沒變，不用重做。"),
+    M([["phone-gate", 1], ["gate-fn", 1], ["fn-github", 1]], "手機：有新的嗎？", "blue", "下次你打開 App，頁面一樣去敲 /api/list，問有沒有新資料。"),
+    M([["fn-github", -1], ["gate-fn", -1], ["phone-gate", -1]], "Function：多了一筆喔", "green", "Claude 剛記的那一筆，就出現在你的畫面上。")]],
+  ["改程式上線", [
+    S("claude-github", 1, "Claude：程式改好了", "claude", "例如要頁面多算「這個月平均一天花多少」：Claude 改好頁面的程式，測試全過才送進 GitHub。"),
+    S("github-build", 1, "GitHub：有新程式", "blue", "GitHub 通知 Vercel。這次改到程式，不能略過。"),
+    P("build", "建置：開工", "Vercel 把頁面、JS 和字型組成可以直接送出去的檔案。這個組裝的步驟就叫 build（建置）。"),
+    S("build-stat", 1, "建置：新版出爐", "green", "新做好的檔案放上架。之後來要首頁的人，拿到的就是新版。"),
+    P("phone", "手機：新版下次見", "App 這次打開還是先開手機裡存的舊版，順便把新版存起來；下次打開才換上。")]]
+];
+const svg = document.getElementById("map"), stage = svg.parentNode;
+const chips = document.getElementById("chips"), dots = document.getElementById("dots"), cap = document.getElementById("cap"), count = document.getElementById("count");
+const playBtn = document.getElementById("sPlay"), prevBtn = document.getElementById("sPrev"), nextBtn = document.getElementById("sNext");
+const finds = document.getElementById("finds"), rbar = document.getElementById("rbar");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let G = null, sc = 0, st = 0, playing = false, raf = 0, timer = 0, active = "tRoute", animating = false, pending = false;
+chips.innerHTML = SCEN.map((s, i) => `<button type="button" data-i="${i}" aria-pressed="false">${esc(s[0])}</button>`).join("") + `<button type="button" data-i="f" aria-pressed="false">三個重點</button>`;
+const box = id => { const f = G.L[id]; return {x: f[0] * G.W, y: f[1] * G.H, w: f[2] * G.W, h: f[3] * G.H}; };
+const pt = a => { if (a[1] === null) return [a[0] * G.W, a[2] * G.H]; const b = box(a[0]); return [b.x + a[1] * b.w, b.y + a[2] * b.h]; };
+const edgePts = (id, dir) => { const p = EDGES[id](G.wide).map(pt); return dir < 0 ? p.reverse() : p; };
+const nodeSVG = (id, lit) => {
+  const b = box(id), n = NODES[id], cx = b.x + b.w / 2, cy = b.y + b.h / 2, [f1, f2, d1, d2] = G.small ? [13, 10.5, -2, 12] : [14, 11.5, -3, 15];
+  const ac = id === "vault" ? C.gold : id === "claude" ? C.claude : C.blue;
+  const bg = lit ? C.lit : C.node, halo = `stroke="${bg}" stroke-width="5" stroke-linejoin="round" paint-order="stroke"`;
+  return [`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="11" fill="${bg}" stroke="${lit ? ac : C.line}" stroke-width="${lit ? 2.5 : 1.2}"/>`,
+  `<text x="${cx}" y="${cy + d1}" text-anchor="middle" fill="${C.ink}" ${halo} font-size="${f1}" font-weight="700">${esc(n[0])}</text>
+  <text x="${cx}" y="${cy + d2}" text-anchor="middle" fill="${id === "vault" ? C.gold : lit ? "#c3cbea" : C.dim}" ${halo} font-size="${f2}" font-family="JetBrains Mono, monospace">${esc(n[1])}</text>`];
+};
+const draw = step => {
+  const W = stage.clientWidth, H = stage.clientHeight;
+  const wide = W >= 500 && W / H >= 1.25;
+  G = {W, H, wide, small: !wide || W < 700, L: wide ? WIDE : TALL};
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const lit = new Set(step.pulse ? [step.pulse] : []);
+  (step.es || []).forEach(([e]) => e.split("-").forEach(n => lit.add(n)));
+  const r = box("region");
+  let h = `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="16" fill="#6272a412" stroke="${C.region}" stroke-dasharray="5 6"/>
+  <text x="${r.x + 12}" y="${r.y + 20}" fill="${C.regionInk}" font-size="13" font-weight="700">Vercel 伺服器</text>`;
+  h += Object.keys(EDGES).map(id => `<polyline points="${edgePts(id, 1).map(p => p.join(",")).join(" ")}" fill="none" stroke="${C.line}" stroke-width="1.5"/>`).join("");
+  /* boxes first, then the trail on top of them, then the boxes' words: a route that runs through a box stays visible and the words stay readable */
+  const parts = Object.keys(NODES).map(id => nodeSVG(id, lit.has(id)));
+  h += parts.map(q => q[0]).join("");
+  h += `<polyline id="trail" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  h += parts.map(q => q[1]).join("");
+  if (step.pulse) { const b = box(step.pulse); h += `<rect class="ring" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="11" fill="none" stroke="${C.gold}"/>`; }
+  h += `<g id="tok"><circle r="17" opacity=".22"/><circle r="7.5"/></g>`;
+  h += `<g id="lab"><rect y="-12" height="24" rx="12" fill="${C.bg}" fill-opacity=".95" stroke-width="1.5"/><text y="4.5" text-anchor="middle" font-size="13" font-weight="700" fill="${C.ink}"></text></g>`;
+  svg.innerHTML = h;
+};
+const flat = step => { let pts = []; step.es.forEach(([e, d], i) => { const p = edgePts(e, d); pts = pts.concat(i ? p.slice(1) : p); }); return pts; };
+const along = (pts, t) => {
+  const seg = []; let tot = 0;
+  for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); tot += l; }
+  let d = t * tot, i = 0;
+  while (i < seg.length - 1 && d > seg[i]) { d -= seg[i]; i++; }
+  const f = seg[i] ? d / seg[i] : 0, a = pts[i], b = pts[i + 1];
+  const cur = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+  return {cur, done: pts.slice(0, i + 1).concat([cur])};
+};
+const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+const textW = (str, cjk, latin) => [...str].reduce((t, ch) => t + (ch.charCodeAt(0) > 0x2e80 ? cjk : latin), 0);
+let labOff = [0, -28];
+const ease = t => t < .5 ? 2 * t * t : 1 - ((-2 * t + 2) ** 2) / 2;
+const labAt = (x, y, o) => {
+  const w = G.lw, h = 24, cx = Math.max(w / 2 + 4, Math.min(G.W - w / 2 - 4, x + o[0])), cy = Math.max(h / 2 + 4, Math.min(G.H - h / 2 - 4, y + o[1]));
+  return {cx, cy, r: {x: cx - w / 2, y: cy - h / 2, w, h}};
+};
+/* the route as points every 5 px, to count how much of it a label would hide */
+const dense = pts => { const out = []; for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 5)); for (let k = 0; k < n; k++) out.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } return out; };
+/* pick the speech label's spot ONCE per step: try spots all around the token along the whole glide (the end counts most: the label
+   sits there longest) and keep the one that hides the least of the boxes' words and of the route, close to the token.
+   The label then rides at that fixed offset, so it never jumps. */
+const pickLabel = (samples, route) => {
+  const w = G.lw, lab = svg.querySelector("#lab"), boxes = Object.keys(NODES).map(box);
+  const words = [...svg.querySelectorAll("text")].filter(t => !lab.contains(t)).map(t => { const b = t.getBBox(); return {x: b.x - 3, y: b.y - 2, w: b.width + 6, h: b.height + 4}; });
+  const tot = samples.reduce((t, q) => t + q[2], 0);
+  let best = [0, -28], bestS = Infinity;
+  for (let dy = -64; dy <= 64; dy += 8) for (let dx = -(w / 2 + 110); dx <= w / 2 + 110; dx += 10) {
+    if (Math.abs(dx) < w / 2 + 12 && Math.abs(dy) < 24) continue;
+    let s = (Math.max(0, Math.abs(dx) - w / 2) + Math.max(0, Math.abs(dy) - 12)) * 8;
+    for (const [x, y, wt] of samples) {
+      const r = labAt(x, y, [dx, dy]).r, hid = route.reduce((t, p) => t + (p[0] > r.x - 3 && p[0] < r.x + r.w + 3 && p[1] > r.y - 3 && p[1] < r.y + r.h + 3), 0);
+      s += wt / tot * (words.reduce((t, b) => t + overlap(r, b), 0) * 4 + boxes.reduce((t, b) => t + overlap(r, b), 0) * .12 + overlap(r, {x: x - 14, y: y - 14, w: 28, h: 28}) * 24 + hid * 100);
+      if (s >= bestS) break;
+    }
+    if (s < bestS) { bestS = s; best = [dx, dy]; }
+  }
+  labOff = best;
+};
+const placeLabel = (x, y) => { const p = labAt(x, y, labOff); svg.querySelector("#lab").setAttribute("transform", `translate(${p.cx},${p.cy})`); };
+const last = () => SCEN[sc][1].length - 1;
+const updateCtl = () => {
+  if (sc === "f") return;
+  const end = st === last(), more = sc < SCEN.length - 1;
+  prevBtn.disabled = st === 0;
+  nextBtn.textContent = end ? (more ? "下一段 ›" : "看重點 ›") : "›";
+  nextBtn.setAttribute("aria-label", end ? (more ? "下一段：" + SCEN[sc + 1][0] : "看三個重點") : "下一步");
+  playBtn.textContent = playing ? "暫停" : end ? "重播" : "播放";
+  count.textContent = `${st + 1} / ${last() + 1}`;
+};
+const showStep = animate => {
+  cancelAnimationFrame(raf);
+  animating = false;
+  const isF = sc === "f";
+  finds.classList.toggle("on", isF);
+  rbar.style.display = isF ? "none" : "";
+  chips.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.i === String(sc))));
+  if (isF) return;
+  const steps = SCEN[sc][1], step = steps[st];
+  draw(step);
+  cap.innerHTML = `<b></b><span></span>`;
+  cap.querySelector("b").textContent = step.tok;
+  cap.querySelector("span").textContent = step.t;
+  dots.innerHTML = steps.map((s, i) => `<button type="button" data-i="${i}" class="${i === st ? "cur" : ""}" aria-label="第 ${i + 1} 步"${i === st ? ` aria-current="step"` : ""}>${i + 1}</button>`).join("");
+  updateCtl();
+  const tok = svg.querySelector("#tok"), trail = svg.querySelector("#trail"), lab = svg.querySelector("#lab"), label = lab.querySelector("text"), pill = lab.querySelector("rect");
+  label.textContent = step.tok;
+  let tw = 0;
+  try { tw = label.getComputedTextLength(); } catch (e) {}
+  G.lw = Math.ceil((tw || textW(step.tok, 13, 7.8)) + 22);
+  pill.setAttribute("x", String(-G.lw / 2));
+  pill.setAttribute("width", String(G.lw));
+  pill.setAttribute("stroke", step.pulse ? C.gold : C[step.c]);
+  if (step.pulse) {
+    const b = box(step.pulse), x = b.x + b.w - 14;
+    tok.querySelectorAll("circle").forEach(c => c.setAttribute("fill", C.gold));
+    tok.setAttribute("transform", `translate(${x},${b.y})`);
+    pickLabel([[x, b.y, 1]], []);
+    placeLabel(x, b.y);
+    return;
+  }
+  const pts = flat(step), c = C[step.c], samples = [];
+  for (let k = 0; k <= 8; k++) { const p = along(pts, ease(k / 8)).cur; samples.push([p[0], p[1], k === 8 ? 12 : 1]); }
+  pickLabel(samples, dense(pts));
+  trail.setAttribute("stroke", c);
+  tok.querySelectorAll("circle").forEach(el => el.setAttribute("fill", c));
+  const put = t => { const r = along(pts, t); tok.setAttribute("transform", `translate(${r.cur[0]},${r.cur[1]})`); placeLabel(r.cur[0], r.cur[1]); trail.setAttribute("points", r.done.map(p => p.join(",")).join(" ")); };
+  if (!animate || reduce) { put(1); return; }
+  const dur = 700 + pts.length * 350, t0 = performance.now();
+  animating = true;
+  const tick = now => {
+    const t = Math.min(1, (now - t0) / dur);
+    put(ease(t));
+    if (t < 1) { raf = requestAnimationFrame(tick); return; }
+    animating = false;
+    if (pending) { pending = false; showStep(false); }
+  };
+  raf = requestAnimationFrame(tick);
+};
+const prog = document.getElementById("prog"), bar = prog.querySelector("i");
+/* how long a step stays when playing: long enough to read its caption */
+const dwell = s => Math.max(4500, 1800 + (s.tok.length + s.t.length) * 110);
+const stopPlay = () => { playing = false; clearTimeout(timer); prog.classList.remove("on"); bar.style.transition = "none"; bar.style.width = "0"; updateCtl(); };
+const run = () => {
+  if (!playing) return;
+  showStep(true);
+  const ms = dwell(SCEN[sc][1][st]);
+  prog.classList.add("on"); bar.style.transition = "none"; bar.style.width = "0"; void bar.offsetWidth;
+  bar.style.transition = `width ${ms}ms linear`; bar.style.width = "100%";
+  timer = setTimeout(() => { if (st < last()) { st++; run(); } else stopPlay(); }, ms);
+};
+const pick = (v, auto) => {
+  stopPlay(); sc = v; st = 0;
+  if (v !== "f" && auto && !reduce) { playing = true; run(); } else showStep(v !== "f");
+};
+const go = d => {
+  if (sc === "f") return;
+  if (d > 0 && st === last()) { pick(sc < SCEN.length - 1 ? sc + 1 : "f", false); return; }
+  stopPlay();
+  const n = Math.max(0, Math.min(last(), st + d));
+  if (n !== st) { st = n; showStep(true); }
+};
+chips.addEventListener("click", e => { const b = e.target.closest("button"); if (b) pick(b.dataset.i === "f" ? "f" : +b.dataset.i, true); });
+dots.addEventListener("click", e => { const b = e.target.closest("button"); if (b) { stopPlay(); st = +b.dataset.i; showStep(true); } });
+playBtn.addEventListener("click", () => { if (sc === "f") return; if (playing) { stopPlay(); return; } if (st === last()) st = 0; playing = true; run(); });
+nextBtn.addEventListener("click", () => go(1));
+prevBtn.addEventListener("click", () => go(-1));
+
+/* ---------- tabs ---------- */
+const tabs = {tCSS: "pCSS", tRoute: "pRoute"};
+const openTab = id => {
+  stopPlay();
+  active = id;
+  for (const [t, p] of Object.entries(tabs)) {
+    document.getElementById(t).setAttribute("aria-selected", String(t === id));
+    document.getElementById(p).classList.toggle("on", t === id);
+  }
+  try { localStorage.setItem("lab-tab", id); } catch (e) {}
+  if (id === "tRoute") showStep(false); else fitCard();
+};
+Object.keys(tabs).forEach(t => document.getElementById(t).addEventListener("click", () => openTab(t)));
+document.addEventListener("keydown", e => {
+  if (e.target.matches && e.target.matches("input")) return;
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  const d = e.key === "ArrowRight" ? 1 : -1;
+  if (active === "tRoute") go(d); else setCSS(+slide.value + d);
+});
+let lastSize = "";
+new ResizeObserver(() => {
+  const s = stage.clientWidth + "x" + stage.clientHeight;
+  if (!stage.clientWidth || s === lastSize) return;
+  lastSize = s;
+  if (active !== "tRoute") return;
+  if (animating) pending = true; else showStep(false);
+}).observe(stage);
+setCSS(0);
+let first = "tRoute";
+try { first = localStorage.getItem("lab-tab") || "tRoute"; } catch (e) {}
+openTab(tabs[first] ? first : "tRoute");
+/* first visit to the map: play the first story once so the reader sees what moves */
+if (active === "tRoute" && !reduce) setTimeout(() => { if (active === "tRoute" && !playing && sc === 0 && st === 0) { playing = true; run(); } }, 700);
+}
+</script>
+</body>
+</html>
