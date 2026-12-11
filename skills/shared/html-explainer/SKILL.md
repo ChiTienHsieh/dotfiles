@@ -29,6 +29,6 @@ description: 單檔 HTML 學習頁的心智模型：一頁教懂一個概念，�
 
 ## 分工
 
-- 一個畫面、兩種視角連線對照、讀者自己點：explorable
+- 一個畫面、讀者自己點的互動圖（兩種視角連線、元件地圖上的路線、一次加一條）：explorable
 - 照劇本自己播放的導覽：scripted-demo
 - 計畫、報告、review 這類工作產出：html-artifacts

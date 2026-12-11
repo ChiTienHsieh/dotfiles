@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills/shared/explorable"
-EXAMPLE = SKILL / "assets/example-a11y-lab.html"
+EXAMPLES = [SKILL / "assets/example-a11y-lab.html", SKILL / "assets/example-web-lab.html"]
 sys.path.insert(0, str(SKILL / "scripts"))
 PANE = [(685, 570, "artifact-pane")]
 
@@ -47,9 +47,11 @@ class CheckLayoutTests(unittest.TestCase):
         path.write_text(f"<!doctype html><meta charset=utf-8><body style=margin:0>{body}", encoding="utf-8")
         return "\n".join(self.check_page(self.browser, path, self.tmp.name, sizes))
 
-    def test_example_passes_at_every_size(self):
+    def test_examples_pass_at_every_size(self):
         import check_layout
-        self.assertEqual(self.check_page(self.browser, EXAMPLE, self.tmp.name, check_layout.SIZES), [])
+        for example in EXAMPLES:
+            with self.subTest(example.name):
+                self.assertEqual(self.check_page(self.browser, example, self.tmp.name, check_layout.SIZES), [])
 
     def test_clean_page_passes(self):
         self.assertEqual(self.problems("<p data-nocut>字幕</p><button aria-pressed=false>開關</button>"), "")
@@ -76,6 +78,14 @@ class CheckLayoutTests(unittest.TestCase):
     def test_mock_sticking_out_of_its_box(self):
         body = "<div style='width:100px;height:100px'><div data-fit style='width:200px;height:50px'></div></div>"
         self.assertIn("sticks out of its box", self.problems(body))
+
+    def test_next_step_reaches_a_cut_caption(self):
+        body = ("<p id=c data-nocut style='width:80px;height:20px;overflow:hidden;margin:0'>短</p>"
+                "<button data-step onclick=\"c.textContent='很長的字幕'.repeat(20);this.disabled=true\">下一步</button>")
+        self.assertIn("step 1: #c cut by", self.problems(body))
+
+    def test_next_step_that_never_ends(self):
+        self.assertIn("still enabled after", self.problems("<button data-step>下一步</button>"))
 
     def test_js_error(self):
         self.assertIn("JS error", self.problems("<script>throw new Error('boom')</script>"))
