@@ -6,7 +6,8 @@ Usage:
 What it does, for each size:
   1. opens the page with reduced motion (animations off, so every state is final at once);
   2. clicks every tab ([role=tab]); in each tab clicks every visible [data-id] element
-     (on both sides, even when they share an id) and toggles every button[aria-pressed] twice;
+     (on both sides, even when they share an id), presses the [data-step] button (the "next step"
+     button) until it is disabled or gone, and toggles every button[aria-pressed] twice;
   3. after each click checks:
      - the page itself does not scroll (document height and width fit the window);
      - every [data-nocut] element shows all of its content (caption, tree...) and sits fully
@@ -34,6 +35,8 @@ SIZES = [
     (360, 560, "small-phone"),
     (844, 390, "phone-landscape"),
 ]
+
+MAX_STEPS = 80  # a [data-step] button that never runs out is a bug too
 
 PROBE = """() => {
   const de = document.documentElement, bad = [];
@@ -84,8 +87,10 @@ def check_page(browser, page_path, out, sizes=SIZES, every=False):
         def click(target, where):  # something covering a control is a layout bug too
             try:
                 target.click(timeout=2000)
+                return True
             except PlaywrightError:
                 failures.append(f"{tag} {w}x{h} | {where}: could not click it (covered or hidden?)")
+                return False
 
         tabs = page.locator("[role=tab]")
         n_tabs = max(tabs.count(), 1)
@@ -110,6 +115,20 @@ def check_page(browser, page_path, out, sizes=SIZES, every=False):
                 if every:
                     safe = re.sub(r"[^\w-]", "_", pid)
                     page.screenshot(path=str(Path(out) / f"{tag}-{t + 1}-{k + 1}-{safe}.png"))
+            # the "next step" button walks through every step, into the next story when it has one
+            steps = page.locator("[data-step]:visible:not([disabled])")
+            for k in range(MAX_STEPS + 1):
+                if not steps.count():
+                    break
+                if k == MAX_STEPS:
+                    failures.append(f"{tag} {w}x{h} | [{label}]: [data-step] still enabled after {MAX_STEPS} presses")
+                    break
+                if not click(steps.first, f"[{label}] step {k + 1}"):
+                    break
+                page.wait_for_timeout(120)
+                check(f"[{label}] step {k + 1}")
+                if every:
+                    page.screenshot(path=str(Path(out) / f"{tag}-{t + 1}-step{k + 1}.png"))
             toggles = page.locator("button[aria-pressed]:visible")
             for k in range(toggles.count()):
                 for flip in range(2):
