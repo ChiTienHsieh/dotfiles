@@ -1,0 +1,65 @@
+"""Exercise the shared skill without storing any personal media."""
+import importlib.util
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SKILL = Path(__file__).resolve().parents[1] / "skills/shared/boulder-replay"
+SCRIPT = SKILL / "scripts/render.py"
+
+
+@unittest.skipUnless(all(shutil.which(x) for x in ("ffmpeg", "ffprobe", "fc-match"))
+                     and importlib.util.find_spec("PIL"),
+                     "requires FFmpeg, fontconfig and Pillow")
+class Replay(unittest.TestCase):
+    def test_portrait(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            def run(*args, check=True):
+                return subprocess.run(args, cwd=tmp, check=check, capture_output=True, text=True)
+
+            ff = ("ffmpeg", "-v", "error", "-f", "lavfi", "-i")
+            run(*ff, "color=blue:s=180x320:r=60000/1001:d=1", "silent.mp4")
+            run(*ff, "sine=440:d=1", "score.wav")
+            run(*ff, "color=black:s=180x320:r=30:d=1", "low.mp4")
+            plan = {"moves": [[.2, .6, "tr", "換腳", "SWAP"]], "finish": .6}
+            path = Path(tmp)/"cues.json"
+            path.write_text(json.dumps(plan))
+            options = ("--plan", path, "--score", "score.wav", "--out", "clip")
+            rejected = run(sys.executable, SCRIPT, "low.mp4", *options, check=False)
+            self.assertIn("Below 59 fps", rejected.stderr)
+            run(sys.executable, SCRIPT, "silent.mp4", *options)
+            for lang in ("TW", "EN"):
+                info = run("ffprobe", "-v", "error", "-show_streams", "-of", "json",
+                           f"clip-{lang}.mp4")
+                vid, sound = json.loads(info.stdout)["streams"]
+                self.assertEqual((vid["width"], vid["height"]), (1080, 1920))
+                self.assertEqual(vid["avg_frame_rate"], "60/1")
+                self.assertEqual(sound["codec_name"], "aac")
+
+    def test_late_audio_redaction(self):
+        import array
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("mix", SCRIPT.with_name("mix.py"))
+        mixer = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mixer)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            source, score, result = (path / f for f in ("voice.mkv", "silence.wav", "mix.m4a"))
+            ff = ("ffmpeg", "-v", "error", "-f", "lavfi", "-i")
+            subprocess.run([*ff, "color=s=64x64:r=60:d=1", "-itsoffset", "0.25",
+                            "-f", "lavfi", "-i", "sine=440:d=0.75", "-c:a", "pcm_s16le",
+                            source], check=True)
+            subprocess.run([*ff, "anullsrc=d=1", score], check=True)
+            plan = {"moves": [], "mute": [[.45, .65]]}
+            mixer.mix_audio(source, score, result, plan, 1, .25)
+            raw = subprocess.check_output(["ffmpeg", "-v", "error", "-i", result,
+                                           "-ar", "10000", "-ac", "1", "-f", "s16le", "-"])
+            samples = array.array("h", raw)
+            for i in (1000, 5000):
+                self.assertLess(max(map(abs, samples[i:i+900])), 50)
+            for i in (3000, 8000):
+                self.assertGreater(max(map(abs, samples[i:i+900])), 500)
