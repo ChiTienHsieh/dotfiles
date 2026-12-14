@@ -1,15 +1,55 @@
 """Exercise the shared skill without storing any personal media."""
 import importlib.util
 import json
+import os
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1] / "skills/shared/boulder-replay"
 SCRIPT = SKILL / "scripts/render.py"
+
+
+class DolbyVision(unittest.TestCase):
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location("dolby", SCRIPT.with_name("dolby.py"))
+        self.dv = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.dv)
+        self.config = {"side_data_type": "DOVI configuration record", "dv_profile": 8,
+                       "dv_bl_signal_compatibility_id": 4, "rpu_present_flag": 1}
+        self.video = {"codec_tag_string": "hvc1", "color_transfer": "arib-std-b67",
+                      "color_primaries": "bt2020", "color_space": "bt2020nc",
+                      "pix_fmt": "yuv420p10le", "side_data_list": [self.config]}
+
+    def test_require_hlg_base_and_dynamic_metadata(self):
+        self.assertTrue(self.dv.profile84(self.video))
+        for change in ({"color_transfer": "smpte2084"}, {"pix_fmt": "yuv420p"},
+                       {"side_data_list": []},
+                       {"side_data_list": [dict(self.config, dv_bl_signal_compatibility_id=1)]},
+                       {"side_data_list": [dict(self.config, rpu_present_flag=0)]}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.dv.check_output(self.video, self.video | change)
+        ambient = {"side_data_type": "Ambient viewing environment", "ambient_illuminance": "314/1"}
+        source = dict(self.video, side_data_list=[self.config, ambient])
+        with self.assertRaisesRegex(ValueError, "Ambient"):
+            self.dv.check_output(source, self.video)
+
+    def test_container_tag_alone_is_insufficient(self):
+        frame = "0,Dolby Vision RPU Data,Dolby Vision Metadata"
+        with patch.object(self.dv.sp, "Popen") as run:
+            probe = run.return_value.__enter__.return_value
+            probe.wait.return_value = 0
+            probe.stdout = [frame, frame]
+            self.dv.check_frames(Path("output.mp4"), 0, 2)
+            with self.assertRaisesRegex(ValueError, "count"):
+                self.dv.check_frames(Path("output.mp4"), 0, 3)
+            probe.stdout = [frame, "1,Dolby Vision RPU Data"]
+            with self.assertRaisesRegex(ValueError, "frame 1"):
+                self.dv.check_frames(Path("output.mp4"), 0, 2)
 
 
 @unittest.skipUnless(all(shutil.which(x) for x in ("ffmpeg", "ffprobe", "fc-match"))
@@ -39,6 +79,44 @@ class Replay(unittest.TestCase):
                 self.assertEqual((vid["width"], vid["height"]), (1080, 1920))
                 self.assertEqual(vid["avg_frame_rate"], "60/1")
                 self.assertEqual(sound["codec_name"], "aac")
+
+    def test_caption_white(self):
+        with patch.dict(sys.modules), patch.object(sys, "path", [str(SCRIPT.parent), *sys.path]):
+            import render
+            plan = {"moves": [[.5, .9, "tr", "換腳", "SWAP"]],
+                    "speech": [[0, .3, "bl", "加油！", "Go!"]]}
+            for palette, white in ((render.HDR, 241), (render.SDR, 255)):
+                # The opening frame contains both the nameplate and spoken caption.
+                rgba = next(render.overlays(plan, "EN", 1, palette))
+                panel = len(rgba) // 2
+                for band in (rgba[:panel], rgba[panel:]):
+                    self.assertGreater(band.count(bytes([white, white, white, 255])), 20)
+
+    @unittest.skipUnless(os.getenv("BOULDER_DV_CLIP"), "needs a local 60 fps Dolby Vision clip")
+    def test_dolby_render(self):
+        # Optional local fixture. Keep it outside the repository.
+        source = Path(os.environ["BOULDER_DV_CLIP"]).resolve()
+        with tempfile.TemporaryDirectory() as tmp:
+            def run(*args):
+                return subprocess.check_output(args, cwd=tmp, text=True)
+
+            def video(path):
+                return json.loads(run("ffprobe", "-v", "error", "-select_streams", "v:0",
+                                      "-show_streams", "-of", "json", path))["streams"][0]
+
+            seconds = float(video(source)["duration"])
+            run("ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"sine=d={seconds}", "score.wav")
+            plan = {"moves": [[0, seconds, "tr", "換腳", "SWAP"]], "mute": [[0, seconds]]}
+            Path(tmp, "plan.json").write_text(json.dumps(plan))
+            for name, flags, codec in (("hdr", [], "hevc"), ("sdr", ["--sdr"], "h264")):
+                run(sys.executable, SCRIPT, source, "--plan", "plan.json", "--score",
+                    "score.wav", "--out", name, *flags)
+                for lang in ("TW", "EN"):
+                    stream = video(f"{name}-{lang}.mp4")
+                    self.assertEqual(stream["codec_name"], codec)
+                    self.assertEqual(stream["avg_frame_rate"], "60/1")
+                    self.assertEqual(stream["color_transfer"],
+                                     "arib-std-b67" if name == "hdr" else "bt709")
 
     def test_late_audio_redaction(self):
         import array
