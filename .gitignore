@@ -28,7 +28,10 @@ auth.json
 
 # 只為舊安裝保留：2026-06 以前的 install.sh 會把 ~/.claude/skills 整個連到這裡，
 # 舊機器上 plugin 自動下載的 skill 可能還留在這。
-# Claude 專用 skill 要放 skills/claude/；放進 claude/skills/ 會被 git 忽略，也不會被安裝。
+# 舊機器上已經在這裡的 skill，sync-skills.sh 會一個個連進 ~/.claude/skills，所以還在用：
+# 清空前先確認沒有還要用的，清空後下次 sync 會把斷掉的連結刪掉。
+# Claude 專用 skill 要放 skills/claude/；跑過新版 install.sh 之後才放進這裡的，
+# 只會被 git 忽略，不會被安裝。
 # 每台機器的 claude/skills/ 都清空後，就刪掉這條。
 claude/skills/
 
