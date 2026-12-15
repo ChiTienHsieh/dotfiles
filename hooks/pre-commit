@@ -33,8 +33,8 @@ else
 fi
 
 # Warn (non-blocking) on machine-bound absolute paths in added lines
-if git diff --cached -U0 | grep '^+' | grep -v '^+++' | grep -q '/Users/localuser'; then
-    echo "⚠️  Staged additions contain absolute /Users/localuser paths — OK for examples,"
+if git diff --cached -U0 | grep '^+' | grep -v '^+++' | grep -qE '/(Users|home)/[[:alnum:]_.-]+/'; then
+    echo "⚠️  Staged additions contain absolute home directory paths — OK for examples,"
     echo "   but seeds/configs should stay portable (use \$HOME or ~)."
 fi
 
