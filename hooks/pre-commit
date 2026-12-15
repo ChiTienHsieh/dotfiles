@@ -8,7 +8,9 @@ DOTFILES_DIR="$(git rev-parse --show-toplevel)"
 # -----------------------------------------------------------------------------
 # 1. Secret scan (public repo guard)
 # -----------------------------------------------------------------------------
-if command -v gitleaks >/dev/null 2>&1; then
+# `gitleaks git` exists since gitleaks 8.19. An older gitleaks would fail
+# every commit with a bogus "found secrets", so it gets the fallback instead.
+if command -v gitleaks >/dev/null 2>&1 && gitleaks git --help >/dev/null 2>&1; then
     # -v prints each finding (secret redacted); keep stderr for the summary.
     # --log-level warn keeps a clean scan quiet; a hit still logs a warning.
     if ! gitleaks git --pre-commit --staged --no-banner --redact -v --log-level warn; then
@@ -19,6 +21,10 @@ if command -v gitleaks >/dev/null 2>&1; then
         exit 1
     fi
 else
+    if command -v gitleaks >/dev/null 2>&1; then
+        echo "⚠️  gitleaks is older than 8.19 (no 'gitleaks git'); using the basic scan."
+        echo "   Upgrade gitleaks for the full secret scan."
+    fi
     # Lightweight fallback: scan only ADDED lines in the staged diff
     ADDED_LINES=$(git diff --cached -U0 | grep '^+' | grep -v '^+++')
     SECRET_PATTERN='BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}'
@@ -26,7 +32,7 @@ else
         echo "❌ Potential secret detected in staged changes, commit aborted:"
         echo "$ADDED_LINES" | grep -nE "$SECRET_PATTERN" | head -5
         echo "   Real secret: unstage it and keep it in ~/.secrets instead."
-        echo "   False positive: install gitleaks (more precise) and commit again,"
+        echo "   False positive: install gitleaks 8.19+ (more precise) and commit again,"
         echo "   or ask the user."
         exit 1
     fi
