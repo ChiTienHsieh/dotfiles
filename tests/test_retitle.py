@@ -12,8 +12,8 @@ import tempfile
 import unittest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-NAME_TASK_DIR = REPO_ROOT / "skills/shared/name-task"
-RENAME_SCRIPT = NAME_TASK_DIR / "scripts/rename-session.sh"
+RETITLE_DIR = REPO_ROOT / "skills/shared/retitle"
+RENAME_SCRIPT = RETITLE_DIR / "scripts/rename-session.sh"
 
 
 class RenameSessionTests(unittest.TestCase):
