@@ -195,7 +195,11 @@ inspect_repo() {
   elif [ "$ahead" != unknown ] && [ "$ahead" -gt 0 ] && [ "$behind" -gt 0 ]; then
     next=stop:diverged
   elif [ -n "$porcelain" ]; then
-    next=review-dirty
+    if [ -n "${HOME:-}" ] && [ "$repo_root" -ef "$HOME/dotfiles" ]; then
+      next=review-dotfiles-main
+    else
+      next=review-dirty
+    fi
   elif [ -z "$upstream" ]; then
     next=stop:confirm-upstream
   elif [ "$behind" -gt 0 ]; then
