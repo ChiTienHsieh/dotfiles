@@ -48,34 +48,46 @@ def fetch_html(url: str) -> str:
 
 
 class ReactRouterPayload:
+    """Decode the turbo-stream payload React Router embeds in the share page.
+
+    Inside an object or array, an int is an index into ``values``; the entry it
+    points to is the actual value. An int stored directly in ``values`` is a
+    literal number, so it must not be followed again. Negative ints are
+    special constants (null, undefined, ...), which become None here.
+    """
+
     def __init__(self, values: list[Any]) -> None:
         self.values = values
 
-    def resolve_ref(self, value: Any) -> Any:
+    def resolve_ref(self, value: Any, _active: frozenset[int] = frozenset()) -> Any:
+        if isinstance(value, bool):
+            return value
         if isinstance(value, int):
             if value < 0:
                 return None
-            if value < len(self.values):
-                return self.resolve_ref(self.values[value])
-            return value
+            if value >= len(self.values):
+                return value
+            # turbo-stream can encode circular data, and a promise placeholder
+            # ["P", n] can sit at index n itself. Stop at an index already being
+            # resolved on this path instead of recursing forever.
+            if value in _active:
+                return None
+            return self.resolve_value(self.values[value], _active | {value})
+        return self.resolve_value(value, _active)
+
+    def resolve_value(self, value: Any, _active: frozenset[int] = frozenset()) -> Any:
+        """Resolve an already dereferenced entry: containers hold indices, scalars are literals."""
         if isinstance(value, list):
-            return [self.resolve_ref(item) for item in value]
+            return [self.resolve_ref(item, _active) for item in value]
         if isinstance(value, dict):
-            return {
-                str(self.resolve_ref(int(key[1:]) if key.startswith("_") else key)): self.resolve_ref(val)
-                for key, val in value.items()
-            }
+            resolved = {}
+            for key, val in value.items():
+                name = self.resolve_ref(int(key[1:]), _active) if key.startswith("_") else key
+                resolved[str(name)] = self.resolve_ref(val, _active)
+            return resolved
         return value
 
     def resolve_scalar(self, value: Any) -> Any:
-        seen: set[int] = set()
-        while isinstance(value, int) and 0 <= value < len(self.values):
-            if value in seen:
-                return None
-            seen.add(value)
-            value = self.values[value]
-            if isinstance(value, (dict, list)):
-                return None
         resolved = self.resolve_ref(value)
         if isinstance(resolved, (dict, list)):
             return None
