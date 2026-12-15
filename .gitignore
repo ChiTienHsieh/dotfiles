@@ -16,6 +16,11 @@ __pycache__/
 
 # Local overrides (machine-specific, not tracked)
 *.local
+.env
+.env.*
+!.env.example
+.secrets/
+auth.json
 .claude/settings.local.json
 
 # Claude Code worktrees (created locally, never version-controlled)
@@ -29,3 +34,6 @@ claude/skills/
 
 # playwright-cli page snapshots
 .playwright-cli/
+
+# extract-taste 產生的 canvas：在這個公開 repo 裡觸發時，不要留在 git 裡
+/taste/
