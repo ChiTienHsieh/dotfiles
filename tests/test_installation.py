@@ -45,6 +45,20 @@ class InstallationTests(unittest.TestCase):
         self.install()
         self.assertEqual(index.read_text(), "export FIXTURE_VALUE=retained\n")
 
+    def test_private_home_is_only_in_installed_rules(self):
+        template = self.repo / "codex/rules/clawd-vm.rules"
+        rule = self.home / ".codex/rules/clawd-vm.rules"
+        rule.parent.mkdir(parents=True)
+        rule.symlink_to(template)
+        original = template.read_bytes()
+        self.install()
+        self.install()
+        self.assertFalse(rule.is_symlink())
+        self.assertEqual(template.read_bytes(), original)
+        self.assertNotIn("@HOME@", rule.read_text())
+        command = self.home / ".codex/bin/clawd-vm-observe"
+        self.assertEqual(rule.read_text().count(f'pattern=["{command}",'), 6)
+
     def test_zed_settings_are_seeded_once_then_left_alone(self):
         live = self.home / ".config/zed/settings.json"
         self.install()
