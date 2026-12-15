@@ -22,17 +22,21 @@ done
 
 DOTFILES_DIR="$(git rev-parse --show-toplevel)"
 DIFF_ARGS=("$@")
+
+# Also catch forced additions and renames in CI. Allow removing old records.
+if ! git diff "${DIFF_ARGS[@]}" --quiet --no-renames --diff-filter=ACMT -- ':(glob)skills/*/*/learning/**' 'mindfiles/'; then
+    echo "個人紀錄只放在專案外的私人目錄，不提交到 dotfiles。" >&2
+    exit 1
+fi
+
 # -----------------------------------------------------------------------------
 # Jargon scan (comment lines in diff + added lines in *.md)
 # -----------------------------------------------------------------------------
 ALLOWLIST="$DOTFILES_DIR/hooks/jargon-allowlist.yml"
 
 # Added lines in *.md files (shared by both scans).
-# skills/*/learning/ records are written by the skills themselves and legitimately
-# mention rejected words when documenting them, so they are skipped.
 MD_ADDED_LINES=$(git diff "${DIFF_ARGS[@]}" --name-only --diff-filter=AM -z \
     | grep -zE '\.md$' \
-    | grep -zvE '^skills/shared/[^/]+/learning/' \
     | xargs -0r git diff "${DIFF_ARGS[@]}" -U0 -- 2>/dev/null \
     | grep '^+' | grep -v '^+++' | sed 's/^\+//')
 
