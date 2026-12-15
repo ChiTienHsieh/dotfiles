@@ -9,20 +9,50 @@ DOTFILES_DIR="$(git rev-parse --show-toplevel)"
 # 1. Secret scan (public repo guard)
 # -----------------------------------------------------------------------------
 if command -v gitleaks >/dev/null 2>&1; then
-    # gitleaks 8.19 replaced `protect` with `git --pre-commit`; an older
-    # gitleaks only has `protect`, so use whichever this machine supports.
-    if gitleaks git --help >/dev/null 2>&1; then
+    # Pick the scan from `gitleaks version` (tested against official releases):
+    #   8.20+       `git --pre-commit`
+    #   8.13-8.19   `protect`: on 8.19.1-8.19.3 `git --pre-commit` misses
+    #               staged secrets; 8.13.0-8.16.1 ignore .gitleaksignore, and
+    #               8.14.0 and 8.19.0 crash on every run
+    #   no version  `protect`: the Debian 13 / Ubuntu 24.04 package (8.16) and
+    #               `go install` builds print no release number
+    #   older       stop: 8.0 exits 0 on --no-banner (secrets pass), 8.1-8.12
+    #               reject --no-banner
+    # Plain command substitutions: no temp file, no IFS splitting.
+    GITLEAKS_VERSION=$(gitleaks version 2>/dev/null | head -n 1)
+    GITLEAKS_MAJOR=$(printf '%s\n' "$GITLEAKS_VERSION" | sed -nE 's/^v?([0-9]+)\.[0-9]+.*/\1/p')
+    GITLEAKS_MINOR=$(printf '%s\n' "$GITLEAKS_VERSION" | sed -nE 's/^v?[0-9]+\.([0-9]+).*/\1/p')
+    if [[ -n $GITLEAKS_MAJOR ]] && (( GITLEAKS_MAJOR < 8 || (GITLEAKS_MAJOR == 8 && GITLEAKS_MINOR < 13) )); then
+        echo "❌ gitleaks $GITLEAKS_VERSION is too old for this hook (needs 8.13+), commit aborted"
+        echo "   Upgrade it (brew upgrade gitleaks, or a release from"
+        echo "   github.com/gitleaks/gitleaks/releases) and commit again."
+        echo "   Can't upgrade: ask the user. Don't hide gitleaks from PATH to get past this."
+        exit 1
+    elif [[ -n $GITLEAKS_MAJOR ]] && (( GITLEAKS_MAJOR > 8 || GITLEAKS_MINOR >= 20 )); then
         GITLEAKS_SCAN=(gitleaks git --pre-commit --staged)
     else
         GITLEAKS_SCAN=(gitleaks protect --staged)
     fi
     # -v prints each finding (secret redacted); keep stderr for the summary.
     # --log-level warn keeps a clean scan quiet; a hit still logs a warning.
-    if ! "${GITLEAKS_SCAN[@]}" --no-banner --redact -v --log-level warn; then
+    # --exit-code 99 tells a finding apart from gitleaks failing to run.
+    # `|| GITLEAKS_EXIT=$?` keeps a user's errexit or ZERR trap out of it.
+    GITLEAKS_EXIT=0
+    "${GITLEAKS_SCAN[@]}" --no-banner --redact -v --log-level warn --exit-code 99 || GITLEAKS_EXIT=$?
+    if (( GITLEAKS_EXIT == 99 )); then
         echo "❌ gitleaks found potential secrets in staged changes, commit aborted"
         echo "   Real secret: unstage it and keep it in ~/.secrets instead."
         echo "   False positive: confirm with the user, then add the Fingerprint shown"
         echo "   above to .gitleaksignore (CI's secret scan honors it too)."
+        if [[ -z $GITLEAKS_MAJOR ]] || (( GITLEAKS_MAJOR == 8 && GITLEAKS_MINOR <= 16 )); then
+            echo "   Still blocked after that? gitleaks before 8.16.2 (such as the 8.16.0"
+            echo "   Debian/Ubuntu package) ignores .gitleaksignore: upgrade it, or ask the user."
+        fi
+        exit 1
+    elif (( GITLEAKS_EXIT != 0 )); then
+        echo "❌ gitleaks failed to run (exit $GITLEAKS_EXIT), commit aborted; this is not a finding."
+        echo "   See the error above. Upgrading gitleaks usually fixes it (8.14.0 and 8.19.0"
+        echo "   are broken releases); otherwise ask the user."
         exit 1
     fi
 else
@@ -33,7 +63,7 @@ else
         echo "❌ Potential secret detected in staged changes, commit aborted:"
         echo "$ADDED_LINES" | grep -nE "$SECRET_PATTERN" | head -5
         echo "   Real secret: unstage it and keep it in ~/.secrets instead."
-        echo "   False positive: install gitleaks (more precise) and commit again,"
+        echo "   False positive: install gitleaks 8.17+ (more precise) and commit again,"
         echo "   or ask the user."
         exit 1
     fi
