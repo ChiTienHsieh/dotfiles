@@ -14,6 +14,11 @@ __pycache__/
 
 # Local overrides (machine-specific, not tracked)
 *.local
+.env
+.env.*
+!.env.example
+.secrets/
+auth.json
 .claude/settings.local.json
 
 # Claude Code worktrees (created locally, never version-controlled)
