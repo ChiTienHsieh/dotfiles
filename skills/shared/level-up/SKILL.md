@@ -17,7 +17,7 @@ description: "分關教學、逐題互動、level-up、定位測驗與決策教�
 
 ## 依需要讀取
 
-- 教學前與更新紀錄前讀 [學習紀錄](references/learning-records.md)，依規定讀取偏好與相關證據、區分公開與私人資訊。
+- 教學前與更新紀錄前讀 [學習紀錄](references/learning-records.md)，只在私人目錄讀寫偏好和進度，不把個人紀錄寫回 skill。
 - 開課或重談範圍時讀 [level-0](references/level-0.md)，一起決定目標和規模。上課時依 [教學與進度](references/teaching-engagement.md) 接續。
 - 定位、出題、回應答案或請他做決定時讀 [測驗與決策](references/mcq-and-response.md)。
 - 實作任務依 [實作前後的理解流程](references/implementation-understanding-loop.md) 判斷哪些決定要確認、何時提議測驗。

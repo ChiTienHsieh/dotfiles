@@ -184,19 +184,21 @@ class MarkdownProseJargonTests(unittest.TestCase):
         result = run_hook_with_diff(content, filename="notes.md")
         self.assertEqual(result.returncode, 0)
 
-    def test_level_up_learning_records_are_skipped(self) -> None:
+    def test_level_up_learning_records_are_private(self) -> None:
         content = "Learner asked what a hunk is.\n"
         result = run_hook_with_diff(
             content, filename="skills/shared/level-up/learning/x.md"
         )
-        self.assertEqual(result.returncode, 0)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("個人紀錄", result.stdout + result.stderr)
 
-    def test_other_skill_learning_records_are_skipped(self) -> None:
+    def test_other_skill_learning_records_are_private(self) -> None:
         content = "團隊還沒拍板的事\n"
         result = run_hook_with_diff(
             content, filename="skills/shared/learn-my-voice/learning/topics/x.md"
         )
-        self.assertEqual(result.returncode, 0)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("個人紀錄", result.stdout + result.stderr)
 
 
 class ZhTwTermsTests(unittest.TestCase):
