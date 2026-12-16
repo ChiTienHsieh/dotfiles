@@ -40,3 +40,7 @@ claude/skills/
 
 # extract-taste 產生的 canvas：在這個公開 repo 裡觸發時，不要留在 git 裡
 /taste/
+
+# 個人記憶留在專案外；舊版 skill 寫回的檔案也不能加入 Git。
+/skills/*/*/learning/
+/mindfiles/
