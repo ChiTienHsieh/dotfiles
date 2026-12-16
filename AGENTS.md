@@ -2,6 +2,12 @@
 
 個人 dotfiles，用符號連結 (symlink) 管理：`install.sh` 從 `~` 連到這個 repo（例如 `~/.zshrc` -> `~/dotfiles/zsh/.zshrc`），改哪一邊都是同一個檔。目錄配置見 `README.md` 的結構圖。
 
+## 哪些內容適合放在這裡？
+
+- `dotfiles` 是公開的。只放能分享的設定、工具、教學方法和空白範本。例如，複習流程可以放在 skill 裡，誰學到哪裡則不行。
+- 個人的理解、偏好和學習進度交給 `mindfiles`；生活目標、日程、具體決定和回顧留在原本的生活專案。不要把私人紀錄當成範例，也不要在公開檔案裡連到私人筆記。
+- 找不到私人儲存位置時，依相關 skill 的本機規則處理。沒有指定位置就先不寫入，告知使用者；不要暫存在這個 repo。
+
 ## Agent 記憶檔
 
 - `~/.claude/CLAUDE.md` -> `./claude/CLAUDE.md`（用 `@` 引入 `agents/AGENTS.md`）。`~/.codex/AGENTS.md` 由 `install.sh` 用 `agents/AGENTS.md` + `codex/AGENTS.md` 串接產生；改 repo 裡的檔案，再跑一次 `./install.sh`。
