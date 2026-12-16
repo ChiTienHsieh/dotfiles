@@ -86,20 +86,18 @@ class InstallationTests(unittest.TestCase):
         self.assertFalse(live.is_symlink())
         self.assertEqual(live.read_text(), (self.repo / "zed/settings.json").read_text())
 
-    def test_public_learning_is_shared_without_a_private_store(self):
-        # Keep excluding real records in setUp; installer coverage uses fixtures.
-        learning = self.repo / "skills/shared/level-up/learning"
-        (learning / "topics").mkdir(parents=True)
-        (learning / "INDEX.md").write_text("[Concept](topics/example.md)\n")
-        (learning / "topics/example.md").write_text("Synthetic concept evidence\n")
+    def test_skill_install_never_publishes_or_changes_private_records(self):
+        private = self.home / "mindfiles" / "learning" / "topics" / "example.md"
+        private.parent.mkdir(parents=True)
+        private.write_text("private fixture")
         self.install()
         for runtime in (".codex", ".claude", ".agents"):
-            installed = self.home / runtime / "skills/level-up/learning"
-            self.assertEqual((installed / "INDEX.md").read_text(),
-                             (learning / "INDEX.md").read_text())
-            self.assertEqual((installed / "topics/example.md").read_text(),
-                             "Synthetic concept evidence\n")
-        self.assertFalse((self.home / ".local/share/level-up/learning").exists())
+            for name in ("level-up", "learn-my-voice"):
+                skill = self.home / runtime / "skills" / name
+                self.assertTrue((skill / "SKILL.md").is_file())
+                self.assertFalse((skill / "learning").exists())
+        self.assertEqual(private.read_text(), "private fixture")
+        self.assertFalse((self.repo / "mindfiles").exists())
 
     def test_codex_prompt_is_generated_from_shared_plus_codex(self):
         self.install()
