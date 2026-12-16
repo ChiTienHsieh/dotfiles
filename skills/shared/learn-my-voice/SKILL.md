@@ -12,9 +12,8 @@ description: 使用者明確呼叫時用。一邊跟使用者共同編輯 Markdo
 - **專案探索**：在文件所在 repo 開本機探索分支，共編過程和 voice
   notes 都存在那裡。需要建立分支或保存階段性版本時，讀
   [references/exploration-workflow.md](references/exploration-workflow.md)。
-- **長期學習**：跨專案都適用的偏好放在本 skill 的 `learning/`。讀取或
-  更新前，依 [references/learning-records.md](references/learning-records.md)
-  驗證公開 dotfiles 程式碼庫與紀錄格式。
+- **長期學習**：依[寫作紀錄](references/learning-records.md)讀寫跨專案偏好。
+  只用私人目錄，不把學習紀錄寫回 skill 或文件所在的專案。
 
 ## 啟動
 
