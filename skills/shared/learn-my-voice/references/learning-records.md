@@ -1,30 +1,11 @@
-# Persistent learning records
+# 私人寫作紀錄
 
-這一層放跨專案都用得上的寫作偏好，記原則不記原文；哪些能公開，以 `voice-profile.md` 為準。
+跨專案的寫作偏好只記原則，不記原文。只保留會改變下次代筆方式的證據。
 
-## 位置與同步
-
-Records 固定放在本 skill 的 `learning/`：
-
-```text
-learning/
-├── INDEX.md
-├── voice-profile.md
-└── topics/
-    └── <context-slug>.md
-```
-
-`voice-profile.md` 保存公開程式碼庫識別與跨情境偏好；`INDEX.md` 是 topic 索引。
-更新前解析安裝路徑的 symlink（符號連結），找到實際目錄，確認這些檔案確實由
-profile 指定的 dotfiles 程式碼庫追蹤。驗證失敗時停止，不寫入副本、快取、其他
-checkout 或替代紀錄位置。
-
-每次更新前先讀 `voice-profile.md`，照它寫的公開和同步方式做：
-
-1. 只記會改變之後代筆寫法的證據，能公開的才記、越少越好。
-2. 沿用 [exploration-workflow.md](exploration-workflow.md) 的 commit boundary，只處理
-   本輪更新的 `learning/` 檔案；不明變更依 `tidy-workspace` 處理。
-3. 同步到 profile 指定的公開 dotfiles 程式碼庫。
+- 有 `~/mindfiles` 時先讀其中的 `AGENTS.md`，依規則同步。使用 `voice/` 下的 `INDEX.md`、`voice-profile.md` 和 `topics/<context-slug>.md`。
+- 更新後只同步這次改過的私人紀錄，例：`~/mindfiles/bin/mindfiles save voice/voice-profile.md`。專案探索分支與原稿不在同步範圍，仍依[探索流程](exploration-workflow.md)分開處理。
+- 沒有安裝 mindfiles 時，只用本機的 `~/.local/share/learn-my-voice/learning/`，檔案結構相同，不推送。既有私人目錄無法讀寫或同步時，保留原狀並告知使用者，仍可繼續當次共編。
+- 不把紀錄放回 skill 或公開專案。只有使用者要求公開時，才另外整理去識別化的範例。
 
 ## Topic 格式
 

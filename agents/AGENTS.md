@@ -34,5 +34,5 @@
 - **tmux 預設唯讀**：agent 隨時可以讀 pane（`capture-pane`、`list-*`、`display-message`）了解狀況。
   - Claude 讀 pane 一律用 `~/dotfiles/skills/shared/tmux-orchestration/scripts/tmux-read <子指令>`（唯讀白名單 wrapper，已列入 allow，不必送審；路徑照寫 `~/dotfiles/...`，展開成絕對路徑就對不上 allow）。
   - 會改動 pane 的指令（`send-keys`、開關 session 或 pane），要使用者這次的指令明確要求。
-  - 例外：`name-task` 可以透過 `rename-session.sh` 對自己的 `$TMUX_PANE` 送 `/rename <title>` 改標題，不必逐次確認；這個例外只涵蓋自己 pane 的標題。
+  - 例外：`retitle` 可以透過 `rename-session.sh` 對自己的 `$TMUX_PANE` 送 `/rename <title>` 改標題，不必逐次確認；這個例外只涵蓋自己 pane 的標題。
 - 要推 guardrail / SSOT repo（會影響 agent 行為的 CLAUDE.md、settings.json、AGENTS.md、skill、playbook）時，先 `commit`，再依 `delegate` skill 的「Reviewer 授權」段選一個沒參與過這次工作的 reviewer，同時做 intent、safety 與 simplify review，通過再 `push`。reviewer 只在兩種情況要求修改：安全問題嚴重到不能放行，或明顯有更簡潔、更通用的寫法；其他發現只回報，不擋 push。
