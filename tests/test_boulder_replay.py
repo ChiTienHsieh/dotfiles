@@ -92,6 +92,27 @@ class Replay(unittest.TestCase):
                 for band in (rgba[:panel], rgba[panel:]):
                     self.assertGreater(band.count(bytes([white, white, white, 255])), 20)
 
+    def test_speech_hint_appears_below_dialogue_for_the_same_frames(self):
+        with patch.dict(sys.modules), patch.object(sys, "path", [str(SCRIPT.parent), *sys.path]):
+            import render
+            from PIL import ImageColor
+            plan = {"moves": [[.5, .9, "tr", "換腳", "SWAP"]],
+                    "speech": [[0, .05, "bl", "又是它！", "Not again!",
+                                "（那顆小腳點）", "(that tiny foothold)"]]}
+            render.check(plan, 1)
+            white = bytes(ImageColor.getcolor(render.HDR.white, "RGBA"))
+            lime = bytes(ImageColor.getcolor(render.HDR.lime, "RGBA"))
+            for lang in ("TW", "EN"):
+                frames = render.overlays(plan, lang, 4, render.HDR)
+                for i, rgba in enumerate(frames):
+                    with self.subTest(lang=lang, frame=i):
+                        bottom = rgba[len(rgba)//2:]
+                        if i < 3:
+                            self.assertGreater(bottom[:len(bottom)//2].count(white), 20)
+                            self.assertGreater(bottom[len(bottom)//2:].count(lime), 20)
+                        else:
+                            self.assertFalse(any(bottom))
+
     @unittest.skipUnless(os.getenv("BOULDER_DV_CLIP"), "needs a local 60 fps Dolby Vision clip")
     def test_dolby_render(self):
         # Optional local fixture. Keep it outside the repository.
