@@ -128,6 +128,22 @@ def card(text, detail, count, total, final, family, palette):
     return shade.rotate(2.75, Image.Resampling.BICUBIC, expand=True)
 
 
+def speech_card(text, detail, family, palette):
+    face = fitted(text, 48, 858, family)
+    width = face.getlength(text)
+    if detail:
+        small = fitted(detail, 36, 858, family)
+        width = max(width, small.getlength(detail))
+    w, h = round(width)+50, 148 if detail else 92
+    tile = Image.new("RGBA", (w, h))
+    draw = ImageDraw.Draw(tile)
+    draw.rounded_rectangle((0, 0, w-1, h-1), 13, fill=palette.speech)
+    center(draw, (w/2, 46), text, face, palette.white)
+    if detail:
+        center(draw, (w/2, 111), detail, small, palette.lime)
+    return tile
+
+
 def overlays(plan, language, frames, palette=SDR):
     zh = language == "TW"
     col = 3 if zh else 4
@@ -151,13 +167,8 @@ def overlays(plan, language, frames, palette=SDR):
                                       if x[2][0] == corner[0] and x[0] > t))
         cues.append((t, end, corner, tile))
     for row in plan.get("speech", []):
-        f = fitted(row[col], 48, 858, dialogue)
-        w = round(f.getlength(row[col]))+50
-        tile = Image.new("RGBA", (w, 92))
-        draw = ImageDraw.Draw(tile)
-        draw.rounded_rectangle((0,0,w-1,91), 13, fill=palette.speech)
-        center(draw, (w/2, 46), row[col], f, palette.white)
-        cues.append((*row[:3], tile))
+        tile = speech_card(row[col], row[col+2] if len(row)>5 else "", dialogue, palette)
+        cues.append((*row[:2], row[2][0]+"c", tile))
 
     last = None
     for i in range(frames):
@@ -165,12 +176,13 @@ def overlays(plan, language, frames, palette=SDR):
         active = []
         for start, end, corner, tile in cues:
             if start <= now < end:
-                dx = round(55*max(0, 1-(now-start)/.19)**4)
-                left = corner[1] == "l"
-                x = 24-dx if left else W-tile.width-64+dx
                 y = 0 if corner[0] == "t" else BAND
-                if tile.height == 92:
-                    x, y = (W-tile.width)//2, y+103
+                if corner[1] == "c":
+                    x = (W-tile.width)//2
+                    y += (BAND-tile.height)//2
+                else:
+                    dx = round(55*max(0, 1-(now-start)/.19)**4)
+                    x = 24-dx if corner[1] == "l" else W-tile.width-64+dx
                 active.append((tile, x, y))
         if len({y // BAND for _, _, y in active}) != len(active):
             raise ValueError(f"Overlapping labels at {now:.2f}s. Move speech to the other edge.")
