@@ -15,7 +15,11 @@ description: "整理並同步 Git 工作區，但不結束 session。用在 $tid
 
 - `review-dirty`：看 staged 和 unstaged 的 diff；只測試、commit 範圍內的修改，
   然後重跑 script。
-- `pull-ff-only`：跑 `git pull --ff-only`，然後重跑 script。
+- `review-dotfiles-main`：這是使用者正在用的 `~/dotfiles`。列出變更，不要在這裡
+  commit，也不要把它們算進目前任務。依 `~/dotfiles/AGENTS.md` 的「主 checkout
+  固定留在 main」處理同步。使用者要把變更收進 main 時，才另開 worktree 送 PR；
+  其他工作可以繼續。
+- `pull-ff-only`：跑 `git pull --ff-only --no-rebase`，然後重跑 script。
 - `review-outgoing`：看完整的 outgoing 範圍和 diff，確認所有權和目的地，需要時
   再走 repo 的 PR 與 CI 流程 push。
 - `stop:*`、敏感檔案、說不清的工作或所有權不明：停下來問。
