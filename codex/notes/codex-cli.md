@@ -28,7 +28,7 @@ Codex CLI / app 的怪癖、死路，和只在特定版本成立的發現。每�
 ## CLI thread rename（2026-08-05、`codex 0.145.0` 驗證；2026-08-07 更新）
 
 - TUI 的 `/rename` 是使用者入口；app-server 的對應 operation 是穩定的 `thread/name/set`，接受 `threadId` 與 `name`，可更新 loaded thread 或 persisted rollout。
-- Standalone CLI 的 model 不保證擁有 Codex App 注入的 `set_thread_title` tool。`name-task` 的順序：有原生改名工具（Codex App 的 `set_thread_title`）就用；沒有就用 script 在自己的 tmux pane 送 `/rename`；都不行就給使用者建議標題，由使用者自己改名。
+- Standalone CLI 的 model 不保證擁有 Codex App 注入的 `set_thread_title` tool。`retitle` 的順序：有原生改名工具（Codex App 的 `set_thread_title`）就用；沒有就用 script 在自己的 tmux pane 送 `/rename`；都不行就給使用者建議標題，由使用者自己改名。
 
 ## Codex.app 字級爆掉（desktop / Electron）
 

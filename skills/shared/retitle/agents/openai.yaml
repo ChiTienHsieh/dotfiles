@@ -1,0 +1,4 @@
+interface:
+  display_name: "Retitle"
+  short_description: "替對話取個在側欄一眼就認得的標題"
+  default_prompt: "用 $retitle 看看這串對話的標題好不好認，必要時再改。"
