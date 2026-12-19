@@ -71,7 +71,7 @@ class Replay(unittest.TestCase):
             options = ("--plan", path, "--score", "score.wav", "--out", "clip")
             rejected = run(sys.executable, SCRIPT, "low.mp4", *options, check=False)
             self.assertIn("Below 59 fps", rejected.stderr)
-            run(sys.executable, SCRIPT, "silent.mp4", *options)
+            run(sys.executable, SCRIPT, "silent.mp4", *options, "--bilingual")
             for lang in ("TW", "EN"):
                 info = run("ffprobe", "-v", "error", "-show_streams", "-of", "json",
                            f"clip-{lang}.mp4")
@@ -79,6 +79,16 @@ class Replay(unittest.TestCase):
                 self.assertEqual((vid["width"], vid["height"]), (1080, 1920))
                 self.assertEqual(vid["avg_frame_rate"], "60/1")
                 self.assertEqual(sound["codec_name"], "aac")
+
+            tw = {"moves": [[.2, .6, "tr", "左腳外伸", None, "Flag"]],
+                  "speech": [[.3, .8, "bl", "加油！"]]}
+            path.write_text(json.dumps(tw))
+            options = (*options[:-1], "preview")
+            rejected = run(sys.executable, SCRIPT, "silent.mp4", *options, "--bilingual", check=False)
+            self.assertIn("Provide both translations", rejected.stderr)
+            run(sys.executable, SCRIPT, "silent.mp4", *options)
+            self.assertTrue(Path(tmp, "preview-TW.mp4").is_file())
+            self.assertFalse(Path(tmp, "preview-EN.mp4").exists())
 
     def test_caption_white(self):
         with patch.dict(sys.modules), patch.object(sys, "path", [str(SCRIPT.parent), *sys.path]):
@@ -131,7 +141,7 @@ class Replay(unittest.TestCase):
             Path(tmp, "plan.json").write_text(json.dumps(plan))
             for name, flags, codec in (("hdr", [], "hevc"), ("sdr", ["--sdr"], "h264")):
                 run(sys.executable, SCRIPT, source, "--plan", "plan.json", "--score",
-                    "score.wav", "--out", name, *flags)
+                    "score.wav", "--out", name, "--bilingual", *flags)
                 for lang in ("TW", "EN"):
                     stream = video(f"{name}-{lang}.mp4")
                     self.assertEqual(stream["codec_name"], codec)
