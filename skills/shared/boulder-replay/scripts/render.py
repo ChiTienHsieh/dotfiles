@@ -1,4 +1,4 @@
-"""Render two portrait replays from one reviewed timeline and one mix."""
+"""Render portrait replays from one reviewed timeline and one mix."""
 import argparse
 import json
 import math
@@ -49,7 +49,7 @@ def probe(path):
     return video, seconds, rate, audio
 
 
-def check(plan, seconds):
+def check(plan, seconds, bilingual=False):
     if not plan["moves"]:
         raise ValueError("Supply at least one observed move")
     for key in ("moves", "speech", "mute"):
@@ -63,10 +63,14 @@ def check(plan, seconds):
                 if len(item) != 2:
                     raise ValueError("Mute intervals need a start and end")
             else:
-                if len(item) not in (5, 7) or item[2] not in CORNERS:
+                if len(item) not in (4, 5, 6, 7) or item[2] not in CORNERS:
                     raise ValueError(f"Invalid cue at {start}")
-                if any(not isinstance(v, str) or not v.strip() for v in item[3:]):
-                    raise ValueError("Provide both translations")
+                # TW-only rows may omit English or leave its slot empty before a detail.
+                if bilingual and len(item) not in (5, 7):
+                    raise ValueError("Provide both translations for --bilingual")
+                values = item[3:] if bilingual else item[3::2]
+                if any(not isinstance(v, str) or not v.strip() for v in values):
+                    raise ValueError(f"Missing caption at {start}")
     if "finish" in plan and not plan["moves"][-1][1] <= plan["finish"] < seconds:
         raise ValueError("Finish must follow the final move")
 
@@ -157,7 +161,7 @@ def overlays(plan, language, frames, palette=SDR):
         player = ("玩家 " if zh else "PLAYER ") + plan.get("player", "7.")
         cues.append((0, intro, "tr", card(player, "", 0, total, False, family, palette)))
     for i, row in enumerate(plan["moves"], 1):
-        tile = card(row[col], row[col+2] if len(row)>5 else "", i, total, False, family, palette)
+        tile = card(row[col], row[col+2] if len(row) > col+2 else "", i, total, False, family, palette)
         cues.append((*row[:3], tile))
     if "finish" in plan:
         t = plan["finish"]
@@ -167,7 +171,7 @@ def overlays(plan, language, frames, palette=SDR):
                                       if x[2][0] == corner[0] and x[0] > t))
         cues.append((t, end, corner, tile))
     for row in plan.get("speech", []):
-        tile = speech_card(row[col], row[col+2] if len(row)>5 else "", dialogue, palette)
+        tile = speech_card(row[col], row[col+2] if len(row) > col+2 else "", dialogue, palette)
         cues.append((*row[:2], row[2][0]+"c", tile))
 
     last = None
@@ -251,6 +255,7 @@ if __name__ == "__main__":
     parser.add_argument("--plan", type=Path)
     parser.add_argument("--score", type=Path)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--bilingual", action="store_true", help="Also export an English replay")
     parser.add_argument("--allow-duplicates", action="store_true")
     parser.add_argument("--sdr", action="store_true", help="Convert Dolby Vision 8.4 to SDR")
     args = parser.parse_args()
@@ -264,7 +269,8 @@ if __name__ == "__main__":
     if not args.out or not args.score:
         parser.error("Rendering requires --out and a new --score")
     plan = json.loads(args.plan.read_text(encoding="utf-8"))
-    check(plan, seconds)
+    check(plan, seconds, args.bilingual)
+    languages = ("TW", "EN") if args.bilingual else ("TW",)
     is_dv = dolby.profile84(video)
     if dolby.side_data(video, "DOVI configuration record") and not is_dv:
         parser.error("Unsupported Dolby Vision source. Only Profile 8.4 HLG is supported.")
@@ -274,18 +280,18 @@ if __name__ == "__main__":
                                     text=True)
         if "-dolbyvision" not in help_text or "yuv420p10le" not in help_text:
             parser.error("Need FFmpeg with 10-bit libx265 and -dolbyvision support")
-    for lang in ("TW", "EN"):
+    for lang in languages:
         if args.out.with_name(f"{args.out.name}-{lang}.mp4").exists():
             parser.error("Output exists. Choose another --out prefix.")
-    # Publish only after both languages have passed the media checks.
+    # Publish only after all requested versions have passed the media checks.
     with TemporaryDirectory(dir=args.out.parent) as tmp:
         mix = Path(tmp)/"mix.m4a"
         offset = (float(audio.get("start_time", 0)) -
                   float(video.get("start_time", 0))) if audio else None
         mix_audio(args.source, args.score, mix, plan, seconds, offset)
-        for lang in ("TW", "EN"):
+        for lang in languages:
             render(args.source, mix, Path(tmp)/f"{lang}.mp4", plan, lang,
                    round(seconds*FPS), video, preserve)
-        for lang in ("TW", "EN"):
+        for lang in languages:
             target = args.out.with_name(f"{args.out.name}-{lang}.mp4")
             target.hardlink_to(Path(tmp)/f"{lang}.mp4")
