@@ -14,6 +14,36 @@ SKILL = Path(__file__).resolve().parents[1] / "skills/shared/boulder-replay"
 SCRIPT = SKILL / "scripts/render.py"
 
 
+class CaptionTerms(unittest.TestCase):
+    def lint(self, plan):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "cues.json"
+            original = json.dumps(plan)
+            path.write_text(original)
+            result = subprocess.run([sys.executable, SCRIPT.with_name("check_terms.py"), path],
+                                    cwd=tmp, text=True, capture_output=True)
+            self.assertEqual(path.read_text(), original)
+            return result
+
+    def test_suggest_by_language_and_field(self):
+        result = self.lint({"moves": [
+            [0, 1, "tr", "左腳外伸", "Flag"],
+            [1, 2, "bl", "Heel Hook", "HEEL HOOK", "（右腳跟勾）", "左腳跟勾"],
+            [2, 3, "tr", "右腳外伸", None, "Flag"],
+        ]})
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(len(result.stderr.splitlines()), 4)
+        self.assertIn("TW 主標：「左腳外伸」→ 建議改用「Flag」", result.stderr)
+        self.assertIn("TW 小字：「右腳跟勾」→ 只保留「Heel Hook」", result.stderr)
+        self.assertIn("EN 小字：「左腳跟勾」→ 只保留「Heel Hook」", result.stderr)
+        self.assertIn("第 3 列（2s）TW 主標：「右腳外伸」→ 只保留「Flag」", result.stderr)
+
+    def test_ignore_speech_and_accepted_moves(self):
+        result = self.lint({"moves": [[0, 1, "tr", "Flag"], [1, 2, "tr", "Heel Hook"]],
+                            "speech": [[0, 1, "bl", "左腳外伸", None, "左腳跟勾"]]})
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+
+
 class DolbyVision(unittest.TestCase):
     def setUp(self):
         spec = importlib.util.spec_from_file_location("dolby", SCRIPT.with_name("dolby.py"))
@@ -86,7 +116,8 @@ class Replay(unittest.TestCase):
             options = (*options[:-1], "preview")
             rejected = run(sys.executable, SCRIPT, "silent.mp4", *options, "--bilingual", check=False)
             self.assertIn("Provide both translations", rejected.stderr)
-            run(sys.executable, SCRIPT, "silent.mp4", *options)
+            preview = run(sys.executable, SCRIPT, "silent.mp4", *options)
+            self.assertIn("只保留「Flag」", preview.stderr)
             self.assertTrue(Path(tmp, "preview-TW.mp4").is_file())
             self.assertFalse(Path(tmp, "preview-EN.mp4").exists())
 

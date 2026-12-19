@@ -47,6 +47,10 @@ python3 "$skill/scripts/render.py" climb.mov
 | 雙手抓同一個點 | 雙手 Match | HAND MATCH |
 | 雙腳踩同一個點 | 雙腳 Match | FOOT MATCH |
 
+預覽、重剪和自訂特效輸出前，先跑 `python3 "$skill/scripts/check_terms.py" cues.json`。有避用詞時會回傳 1，逐列指出時間、語言、主標或小字和建議用詞。依畫面確認後修改，再跑一次。主標已有術語就刪掉重複的直譯，不改原音逐字稿。標準 `render.py` 也會自動提示，不改檔或阻擋輸出。
+
+新增慣用詞或避用詞時，只更新 `references/caption_terms.json`（慣用詞對應避用說法清單）。檢查只比對文字，不判斷畫面中的動作。
+
 ```json
 {
   "player": "7.",

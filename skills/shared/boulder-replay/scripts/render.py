@@ -11,6 +11,7 @@ from typing import NamedTuple
 
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
+import check_terms
 import dolby
 
 W, H, FPS = 1080, 1920, 60
@@ -270,6 +271,7 @@ if __name__ == "__main__":
         parser.error("Rendering requires --out and a new --score")
     plan = json.loads(args.plan.read_text(encoding="utf-8"))
     check(plan, seconds, args.bilingual)
+    check_terms.report(plan)
     languages = ("TW", "EN") if args.bilingual else ("TW",)
     is_dv = dolby.profile84(video)
     if dolby.side_data(video, "DOVI configuration record") and not is_dv:
