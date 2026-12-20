@@ -33,6 +33,7 @@ python3 "$skill/scripts/render.py" climb.mov
 
 ## 保留 iPhone 的 Dolby Vision
 
+- Dolby Vision 8.4 正式版每個語言預設只輸出並交付 DV84，沿用舊腳本時也要關掉自動產生的 HLG 備份。只有使用者指定或遇到相容性問題時，才從已驗證的 DV84 另製純 HLG 備用版：保留正式版，用 `ffmpeg -n -i "$dv84" -map 0:v:0 -map '0:a?' -c copy -bsf:v dovi_rpu=strip=1 -tag:v hvc1 -movflags +faststart+write_colr "$backup"`（輸出檔名以 `Backup-` 開頭）。確認仍是 10 位元 HLG、沒有 Dolby Vision 中繼資料，音軌與原版一致。
 - 原片是 Dolby Vision 8.4 時，預設保留 10 位元 HLG 畫面和逐幀動態資訊。先用 `ffmpeg -hide_banner -h encoder=libx265` 確認有 `yuv420p10le` 和 `-dolbyvision`，並確認有 zscale 濾鏡。缺少支援就換用具備這些功能的 FFmpeg。
 - 片頭、招式主副標和對話都用 HDR 色票，白字約為 HLG 訊號的 94%。在亮牆前確認白字清楚、連擊條顏色鮮明。用支援 HDR 的螢幕對照原片，檢查膚色與岩點顏色。
 - 只有使用者需要 SDR 版時才對 8.4 原片加 `--sdr`，另取檔名。其他 Dolby Vision 格式尚未支援。沒有 Dolby Vision 的 HLG 和 PQ 素材沿用 SDR 輸出，轉換需要 zscale 和 tonemap。
