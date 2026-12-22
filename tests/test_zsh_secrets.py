@@ -20,13 +20,21 @@ class ZshSecretsTests(unittest.TestCase):
         self.provider = self.directory / "claude-code-oauth-token.sh"
         self.index = self.directory / "index.sh"
 
+        # Reproduce install.sh's symlink, without starting unrelated integrations.
+        checkout = Path(temp.name) / "fixture checkout" / "zsh"
+        checkout.mkdir(parents=True)
+        source = ZSHRC.read_text()
+        startup = checkout / ".zshrc"
+        startup.write_text(source[source.index("# Secrets"):source.index("# Aliases")])
+        (checkout / "secrets").symlink_to(ZSHRC.parent / "secrets")
+        (self.home / ".zshrc").symlink_to(startup)
+
     def write_provider(self, text):
         self.provider.touch(mode=0o600)
         self.provider.write_text(text)
 
     def check_startup(self, expected=None, *, inherited=None, trace=False):
-        source = ZSHRC.read_text()
-        block = source[source.index("# Secrets"):source.index("# Aliases")]
+        block = 'source "$HOME/.zshrc"\n'
         env = {"HOME": str(self.home), "ZDOTDIR": str(self.home), "PATH": os.defpath}
         if inherited:
             env[TOKEN] = inherited
@@ -65,6 +73,24 @@ class ZshSecretsTests(unittest.TestCase):
         self.check_startup("inherited", inherited="inherited")
         self.index.write_text(f"export {TOKEN}=index\n")
         self.check_startup("index")
+
+    def test_private_index_selects_only_known_providers(self):
+        self.write_provider(f"export {TOKEN}=provider\n")
+        (self.directory / "other.sh").write_text("touch executed\n")
+        for names, expected in [
+            ("", None),
+            ("other claude-code-backup", None),
+            ("other claude-code", "provider"),
+        ]:
+            with self.subTest(names=names):
+                self.index.write_text(f'DOTFILES_ZSH_PROVIDERS="{names}"\n')
+                self.check_startup(expected)
+
+    def test_template_enables_claude_code(self):
+        self.write_provider(f"export {TOKEN}=provider\n")
+        template = ZSHRC.parents[1] / "templates/.secrets.template"
+        self.index.write_text(template.read_text())
+        self.check_startup("provider")
 
     def test_provider_is_not_printed_in_shell_trace(self):
         self.write_provider(f"export {TOKEN}=trace-fixture\n")

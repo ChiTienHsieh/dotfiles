@@ -68,8 +68,18 @@ Created from templates, never committed:
 - `~/.gitconfig.local`: credential helpers and host-only git overrides
 - `~/.codex/config.toml`: runtime-owned configuration; only the portable overlay keys are managed by dotfiles
 
-If `CLAUDE_CODE_OAUTH_TOKEN` is empty or unset, interactive zsh reads the optional
-`~/.secrets/claude-code-oauth-token.sh` as data, even without `index.sh`. Use one literal
+Choose optional providers for interactive zsh in `~/.secrets/index.sh`, not `.zshrc`:
+
+```sh
+DOTFILES_ZSH_PROVIDERS="claude-code"  # Use "" to disable all optional readers.
+```
+
+The space-separated list recognizes only names in [zsh/secrets/index.sh](zsh/secrets/index.sh),
+currently just `claude-code`. Unknown names are ignored. If the list or the local index
+is missing, `claude-code` remains enabled by default.
+
+When enabled, the reader checks `~/.secrets/claude-code-oauth-token.sh` only if
+`CLAUDE_CODE_OAUTH_TOKEN` is still empty or unset after the local index. Use one literal
 `export CLAUDE_CODE_OAUTH_TOKEN="…"` (letters, digits and `._~+/=-`, with single, double
 or no quotes). Blank lines and comments are fine; other commands or duplicate assignments
 invalidate the file. Both directory and file must be owned by you, not symlinks or
