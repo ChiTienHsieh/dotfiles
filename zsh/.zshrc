@@ -65,12 +65,17 @@ if command -v zoxide &>/dev/null; then
     eval "$(zoxide init zsh)"  # Creates __zoxide_z, z, zi (but not cd)
 fi
 
-# Custom cd: use zoxide if available, otherwise builtin
+# Never fuzzy-match an explicit path, option or local entry, even if cd fails.
 cd() {
-    if (( $+functions[__zoxide_z] )); then
+    if [[ -z ${1-} || $1 == -* || "$*" == */* ]] ||
+       [[ $# == 1 && ( -e $1 || -L $1 ) ]] ||
+       ! (( $+functions[__zoxide_z] )); then
+        builtin cd "$@"
+    elif (( $# > 1 )); then
         __zoxide_z "$@"
     else
-        builtin cd "$@"
+        # A bare name can be a keyword. On a miss, report the missing name.
+        __zoxide_z "$1" 2>/dev/null || builtin cd "$1"
     fi
 }
 

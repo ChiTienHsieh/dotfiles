@@ -16,12 +16,17 @@ if command -v zoxide &>/dev/null; then
     eval "$(zoxide init bash)"  # Creates __zoxide_z, z, zi (but not cd)
 fi
 
-# Custom cd: use zoxide if available, otherwise builtin
+# Never fuzzy-match an explicit path, option or local entry, even if cd fails.
 cd() {
-    if type __zoxide_z &>/dev/null 2>&1; then
+    if [[ -z ${1-} || $1 == -* || "$*" == */* ]] ||
+       [[ $# == 1 && ( -e $1 || -L $1 ) ]] ||
+       ! declare -F __zoxide_z >/dev/null; then
+        builtin cd "$@"
+    elif (( $# > 1 )); then
         __zoxide_z "$@"
     else
-        builtin cd "$@"
+        # A bare name can be a keyword. On a miss, report the missing name.
+        __zoxide_z "$1" 2>/dev/null || builtin cd "$1"
     fi
 }
 
