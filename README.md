@@ -68,6 +68,14 @@ Created from templates, never committed:
 - `~/.gitconfig.local`: credential helpers and host-only git overrides
 - `~/.codex/config.toml`: runtime-owned configuration; only the portable overlay keys are managed by dotfiles
 
+If `CLAUDE_CODE_OAUTH_TOKEN` is empty or unset, interactive zsh reads the optional
+`~/.secrets/claude-code-oauth-token.sh` as data, even without `index.sh`. Use one literal
+`export CLAUDE_CODE_OAUTH_TOKEN="…"` (letters, digits and `._~+/=-`, with single, double
+or no quotes). Blank lines and comments are fine; other commands or duplicate assignments
+invalidate the file. Both directory and file must be owned by you, not symlinks or
+writable by others (recommended: `700` and `600`).
+No other scripts are auto-sourced. Keep `ANTHROPIC_API_KEY` project-local.
+
 ## Updating
 
 ```bash

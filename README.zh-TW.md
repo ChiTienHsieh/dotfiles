@@ -68,6 +68,13 @@ dotfiles/
 - `~/.gitconfig.local`：credential helper 與只有這台機器要的 git 設定
 - `~/.codex/config.toml`：由 runtime 自己管；dotfiles 只管 `config.portable.toml` 裡列出的那幾個鍵
 
+互動式 zsh 啟動時，如果環境和 `index.sh` 都沒提供非空的 `CLAUDE_CODE_OAUTH_TOKEN`，
+就會讀取 `~/.secrets/claude-code-oauth-token.sh`（不需要先建立 `index.sh`）。
+檔案只放一行 `export CLAUDE_CODE_OAUTH_TOKEN="…"`。值限英數字和 `._~+/=-`，
+可用單引號、雙引號或不加引號。可以有空行和註解；有其他指令或重複設定就整份略過。
+目錄和檔案都要由自己擁有、不是符號連結，且不允許其他人寫入（建議分別用 `700`、`600`）。
+zsh 不會自動執行其他腳本。`ANTHROPIC_API_KEY` 仍只在需要的專案設定。
+
 ## 更新
 
 ```bash
