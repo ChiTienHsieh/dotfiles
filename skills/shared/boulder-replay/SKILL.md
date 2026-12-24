@@ -7,13 +7,27 @@ description: "把實拍抱石影片剪成 IG 直式短片。使用者提到抱�
 
 保留實拍畫面和速度。預設署名 `7.`，半形句點也要留著。預設只出繁中版。使用者另外要英文版時，兩版共用同一份時間軸和配樂。私人影片、逐字稿、樂譜、音檔和成品都留在專案庫外。
 
+## 每支影片獨立編版號
+
+預覽和正式片的檔名都以小寫 `vX.Y.Z` 開頭，空一格再接片名。大寫 `V` 只表示抱石難度，例如 `v1.0.0 橘線 V4-TW.mp4`。重剪前先查本機 `交付與封存.md`，接續這支片的版號。交片時記下檔名和改動，舊檔不改名。
+
+第一版預覽用 `v0.1.0`，首次定稿用 `v1.0.0`。每次按幅度最大的改動選一碼加一，右邊的數字歸零。
+
+| 改了什麼 | 加哪一碼 | 從 `v1.0.0` 改起 |
+| --- | --- | --- |
+| 修錯字、調音量、修局部漏色 | Z | `v1.0.1` |
+| 重剪一段、換歌或改整體調色 | Y | `v1.1.0` |
+| 換故事主軸或重排整支影片 | X | `v2.0.0` |
+
+首次定稿前 X 固定為 0，小修加 Z，其餘改動加 Y。同輪比較的候選版共用版號，後面加 A、B 等標記。同一剪輯只換語言、解析度或編碼不升版，另加標記區分，別覆寫舊檔。
+
 ## 先看預覽
 
 定稿前每一輪都只交付小檔，包括微調、換配樂和比較多個版本。優先縮短下載時間，別為每個候選版輸出或同步高畫質成品和備用版。選定方向不等於定稿；使用者確認定稿後才從原片輸出正式版，除非另有指定。
 
 - 用剪輯工具直接輸出預覽，不跑正式版的 render.py。Mac 預設用硬體編碼，沿用舊腳本時也別為了壓小檔案就跑兩輪 `libx265`。以每分鐘約 4 MB 為目標，可依內容調整。例如從剪好的直式 SDR 副本輸出：
 
-  `ffmpeg -n -i edit.mp4 -vf fps=24,scale=360:640 -c:v hevc_videotoolbox -allow_sw 0 -tag:v hvc1 -pix_fmt yuv420p -b:v 350k -c:a aac -ac 2 -b:a 144k -movflags +faststart preview.mp4`
+  `ffmpeg -n -i edit.mp4 -vf fps=24,scale=360:640 -c:v hevc_videotoolbox -allow_sw 0 -tag:v hvc1 -pix_fmt yuv420p -b:v 350k -c:a aac -ac 2 -b:a 144k -movflags +faststart "v0.1.0 橘線 V4 預覽.mp4"`
 
 - 保留 `-allow_sw 0`，讓硬體編碼失敗時直接報錯。播放端不支援 HEVC 時，改用 `h264_videotoolbox` 並移除 `-tag:v hvc1`。若是沙箱阻擋，依權限流程重試。硬體編碼確實不可用時，才改用單輪軟體編碼並說明原因。
 - 保持原速，交付前核對實際大小、字幕可讀性與音畫同步，標明規格和檔案大小。
@@ -34,7 +48,7 @@ python3 "$skill/scripts/render.py" climb.mov
 
 ## 保留 iPhone 的 Dolby Vision
 
-- Dolby Vision 8.4 正式版每個語言預設只輸出並交付 DV84，沿用舊腳本時也要關掉自動產生的 HLG 備份。只有使用者指定或遇到相容性問題時，才從已驗證的 DV84 另製純 HLG 備用版：保留正式版，用 `ffmpeg -n -i "$dv84" -map 0:v:0 -map '0:a?' -c copy -bsf:v dovi_rpu=strip=1 -tag:v hvc1 -movflags +faststart+write_colr "$backup"`（輸出檔名以 `Backup-` 開頭）。確認仍是 10 位元 HLG、沒有 Dolby Vision 中繼資料，音軌與原版一致。
+- Dolby Vision 8.4 正式版每個語言預設只輸出並交付 DV84，沿用舊腳本時也要關掉自動產生的 HLG 備份。只有使用者指定或遇到相容性問題時，才從已驗證的 DV84 另製純 HLG 備用版：保留正式版，用 `ffmpeg -n -i "$dv84" -map 0:v:0 -map '0:a?' -c copy -bsf:v dovi_rpu=strip=1 -tag:v hvc1 -movflags +faststart+write_colr "$backup"`（備用檔在原版號前加 `Backup-`，例如 `Backup-v1.0.0 橘線 V4-TW-HLG.mp4`）。確認仍是 10 位元 HLG、沒有 Dolby Vision 中繼資料，音軌與原版一致。
 - 原片是 Dolby Vision 8.4 時，預設保留 10 位元 HLG 畫面和逐幀動態資訊。先用 `ffmpeg -hide_banner -h encoder=libx265` 確認有 `yuv420p10le` 和 `-dolbyvision`，並確認有 zscale 濾鏡。缺少支援就換用具備這些功能的 FFmpeg。
 - 片頭、招式主副標和對話都用 HDR 色票，白字約為 HLG 訊號的 94%。在亮牆前確認白字清楚、連擊條顏色鮮明。用支援 HDR 的螢幕對照原片，檢查膚色與岩點顏色。
 - 只有使用者需要 SDR 版時才對 8.4 原片加 `--sdr`，另取檔名。其他 Dolby Vision 格式尚未支援。沒有 Dolby Vision 的 HLG 和 PQ 素材沿用 SDR 輸出，轉換需要 zscale 和 tonemap。
@@ -85,7 +99,7 @@ python3 "$skill/scripts/render.py" climb.mov
 ## 輸出和驗收
 
 ```sh
-python3 "$skill/scripts/render.py" climb.mov --plan cues.json --score score.wav --out replay
+python3 "$skill/scripts/render.py" climb.mov --plan cues.json --score score.wav --out "v1.0.0 橘線 V4"
 ```
 
 只有另需英文版才加 `--bilingual` 並補齊英文欄位。腳本會在對話時降低音樂音量，加入提示音，輸出 1080 × 1920、60 fps 的 MP4，音訊用 AAC。Dolby Vision 版用 HEVC，檢查 8.4 標記、原片的環境光資訊和每幀的動態資訊。SDR 版用 H.264。每個版本都要通過完整解碼後才交付。用新檔名避免覆蓋。
