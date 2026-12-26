@@ -47,12 +47,8 @@ ulimit -n 10240
 # -----------------------------------------------------------------------------
 # 3. Source other config files
 # -----------------------------------------------------------------------------
-# Secrets (~/.secrets/ is a dir of per-provider *.sh files — NEVER commit!)
-if [ -f "$HOME/.secrets/index.sh" ]; then
-    source "$HOME/.secrets/index.sh"
-elif [ -f "$HOME/.secrets" ]; then
-    source "$HOME/.secrets"
-fi
+# Secrets: resolve the installed .zshrc symlink back to this checkout.
+source "${${(%):-%x}:A:h}/secrets/index.sh"
 
 # Aliases (shared with bash)
 [ -f ~/.aliases ] && source ~/.aliases
@@ -69,12 +65,17 @@ if command -v zoxide &>/dev/null; then
     eval "$(zoxide init zsh)"  # Creates __zoxide_z, z, zi (but not cd)
 fi
 
-# Custom cd: use zoxide if available, otherwise builtin
+# Never fuzzy-match an explicit path, option or local entry, even if cd fails.
 cd() {
-    if (( $+functions[__zoxide_z] )); then
+    if [[ -z ${1-} || $1 == -* || "$*" == */* ]] ||
+       [[ $# == 1 && ( -e $1 || -L $1 ) ]] ||
+       ! (( $+functions[__zoxide_z] )); then
+        builtin cd "$@"
+    elif (( $# > 1 )); then
         __zoxide_z "$@"
     else
-        builtin cd "$@"
+        # A bare name can be a keyword. On a miss, report the missing name.
+        __zoxide_z "$1" 2>/dev/null || builtin cd "$1"
     fi
 }
 

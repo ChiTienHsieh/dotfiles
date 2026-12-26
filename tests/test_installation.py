@@ -189,13 +189,19 @@ class InstallationTests(unittest.TestCase):
         legacy.write_text("export FIXTURE_VALUE=legacy\n")
         self.install()
         self.assertEqual(legacy.read_text(), "export FIXTURE_VALUE=legacy\n")
-        for shell, config in [("bash", "bash/.bash_profile"), ("zsh", "zsh/.zshrc")]:
-            source = (self.repo / config).read_text()
-            # Execute the actual secrets startup block without unrelated integrations.
-            start = source.index("if [ -f ", source.index("# Source secrets" if shell == "bash" else "# Secrets"))
-            block = source[start:source.index("\nfi", start) + 3]
-            result = subprocess.run([shell, "-c", block + '\nprintf "%s" "$FIXTURE_VALUE"'],
-                                    env=self.env, capture_output=True, text=True)
+        for shell, config, start, end in [
+            (["bash", "--noprofile", "--norc"], "bash/.bash_profile", "# Source secrets", "# Source prompt"),
+            (["zsh", "-df"], "zsh/.zshrc", "# Secrets", "# Aliases"),
+        ]:
+            # Keep the installer's symlink, but skip unrelated integrations in this copy.
+            path = self.repo / config
+            source = path.read_text()
+            path.write_text(source[source.index(start):source.index(end, source.index(start))])
+            result = subprocess.run(
+                [*shell, "-c", 'source "$1"; printf "%s" "$FIXTURE_VALUE"', "fixture",
+                 str(self.home / path.name)],
+                env=self.env, capture_output=True, text=True,
+            )
             self.assertEqual((result.returncode, result.stdout), (0, "legacy"), result.stderr)
 
     def test_secrets_symlinks_are_not_followed_by_installer(self):
