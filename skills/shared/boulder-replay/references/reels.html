@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob:; media-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Reels 審片</title>
+<style>
+  * { box-sizing:border-box }
+  [hidden] { display:none !important }
+  body { margin:auto; max-width:860px; height:100dvh; padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom);
+    display:grid; grid-template-rows:auto 1fr auto; background:#101117; color:#faf9fa; color-scheme:dark;
+    font:15px/1.5 system-ui,"PingFang TC",sans-serif; --accent:#ffaac1 }
+  header, footer, #seek, #options, label { display:flex; align-items:center; gap:10px }
+  header { justify-content:space-between; padding:10px 0 }
+  h1 { font-size:17px; margin:0 }
+  small, #message { color:#b6bac9 }
+  button, select, label { background:#262832; color:inherit; font:inherit; border:1px solid #434655;
+    border-radius:9px; padding:7px 10px; cursor:pointer; white-space:nowrap }
+  button:hover, select:hover, label:hover { border-color:var(--accent) }
+  input { accent-color:var(--accent); margin:0 }
+  label { gap:6px }
+  label:has(:checked) { background:#422634; border-color:#a35874 }
+  #options :is(label:has(:disabled),select:disabled) { opacity:.48; cursor:default }
+  #pick { background:var(--accent); color:#29131e; font-weight:650 }
+  main { container-type:size; display:grid; place-items:center; min-height:0; background:#090a0f; border-radius:10px }
+  #welcome { text-align:center; padding:15px }
+  #welcome strong { display:block; font-size:20px }
+  #message { margin:6px auto 18px; max-width:23em; text-wrap:balance }
+  #screen { position:relative; container-type:inline-size; color:white; overflow:hidden; background:black;
+    width:min(100cqw, calc(100cqh * var(--ratio))); aspect-ratio:var(--ratio) }
+  video, img { width:100%; height:100%; display:block; object-fit:cover }
+  .mock { position:absolute; inset:0; pointer-events:none; font-size:3.8cqw; line-height:1.4; text-shadow:0 1px 4px #000a }
+  #icons { stroke:white; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; fill:none; filter:drop-shadow(0 1px 2px #0008) }
+  #post { top:auto; padding:14% 4% 13%; background:linear-gradient(transparent,#000b) }
+  #post b { display:flex; align-items:center; gap:2cqw; margin-bottom:2cqw }
+  #post b::before { content:""; width:8cqw; aspect-ratio:1; border:1px solid; border-radius:50% }
+  #post p { margin:0 10% 0 0 }
+  #more { margin-bottom:3cqw; line-height:1.65 }
+  #cc { inset:auto 12% 26% 12%; text-align:center; font-weight:bold; font-size:5cqw }
+  #cc span { background:#111e; padding:0 .3em }
+  footer { padding:10px 0; flex-direction:column; font-size:14px }
+  #seek { width:min(100%,580px); font-variant-numeric:tabular-nums }
+  #time { flex:1; min-width:0 }
+  #options { flex-wrap:wrap; justify-content:center }
+  @media(max-width:500px) {
+    header, footer, #options { gap:6px; font-size:13px }
+    button, label, select { padding:8px 6px; gap:4px }
+    h1 { font-size:15px }
+  }
+  @media(max-width:355px) {
+    #options { display:grid; grid-template-columns:1fr 1fr }
+  }
+  @media(max-height:490px) {
+    header, footer { padding:4px 0; gap:4px; font-size:13px }
+    button, label, select { padding:4px 6px }
+  }
+</style>
+<header>
+  <h1>Reels 審片</h1>
+  <small>本機模擬，位置僅供參考</small>
+  <input id="file" type="file" accept="image/*,video/*" hidden>
+  <button id="change" hidden>換檔案</button>
+</header>
+<main>
+  <div id="welcome">
+    <strong>Reels 會遮到哪裡？</strong>
+    <p id="message" role="status">切換手機取景和介面，<br>看看手腳和字有沒有被擋住。</p>
+    <button id="pick">選擇本機影片或圖片</button>
+  </div>
+  <div id="screen" hidden>
+    <div id="media"></div>
+    <div class="mock" id="post" aria-hidden="true">
+      <b>帳號名稱</b>
+      <p id="short">今天的攀爬紀錄 ⋯ 更多</p>
+      <p id="more">今天的攀爬紀錄<br>這裡模擬展開後的貼文。<br>段落、標註和換行越多，<br>就越容易蓋到畫面裡的腳點。<br><br>音樂資訊與標籤</p>
+    </div>
+    <div class="mock" id="cc" aria-hidden="true"><span>平台自動字幕</span><br><span>第二行字幕</span></div>
+    <svg class="mock" id="icons" width="100%" height="100%" viewBox="0 0 390 764" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M42 72 32 83 42 94 M349 83h23 M360.5 71.5v23"/>
+      <path d="M360 437C330 417 348 400 360 414C372 400 390 417 360 437Z"/>
+      <path d="M371 496a12 12 0 1 0-7 5l9 2Z M348 536h23l-5-5 M373 549h-23l5 5"/>
+      <path d="M347 600l27-5-10 23-5-12Z M359 606l15-11 M351 674v-21h18v21l-9-6Z"/>
+      <path d="M350 715h20m-20 7h15m-15 7h10"/>
+      <g fill="white" stroke="none" font-size="11" text-anchor="middle">
+        <text x="360" y="451">123</text><text x="360" y="518">12</text><text x="360" y="568">3</text>
+      </g>
+    </svg>
+  </div>
+</main>
+<footer hidden>
+  <div id="seek">
+    <button id="play">播放</button>
+    <input id="time" type="range" min="0" step="0.01" value="0" aria-label="播放位置（秒）">
+    <output id="clock">0.00 秒</output>
+  </div>
+  <div id="options">
+    <select id="crop" aria-label="取景比例">
+      <option value="0">完整畫面</option>
+      <option value="16">9 : 16</option>
+      <option value="17.6" selected>9 : 17.6</option>
+      <option value="19.5">9 : 19.5</option>
+    </select>
+    <label><input type="checkbox" id="buttons" checked>按鈕</label>
+    <select id="copy" aria-label="貼文狀態">
+      <option value="none">無貼文</option>
+      <option value="short" selected>短貼文</option>
+      <option value="more">展開貼文</option>
+    </select>
+    <label><input type="checkbox" id="captions">平台字幕</label>
+  </div>
+</footer>
+<script>
+  const $ = id => document.getElementById(id);
+  let media = $('media');
+  function draw() {
+    const height = Number($('crop').value);
+    const original = media.videoWidth ? media.videoWidth / media.videoHeight : media.naturalWidth / media.naturalHeight;
+    $('screen').style.setProperty('--ratio', height ? 9 / height : original);
+    for (const key of ['buttons','copy','captions']) $(key).disabled = !height;
+    $('icons').toggleAttribute('hidden', !height || !$('buttons').checked);
+    $('post').hidden = !height || $('copy').value === 'none';
+    $('short').hidden = $('copy').value !== 'short';
+    $('more').hidden = $('copy').value !== 'more';
+    $('cc').hidden = !height || !$('captions').checked;
+  }
+  $('options').onchange = draw;
+  $('change').onclick = $('pick').onclick = () => $('file').click();
+  $('file').onchange = () => loadMedia($('file').files[0]);
+  function loadMedia(file) {
+    if (!file) return;
+    $('file').value = '';
+    const video = !file.type.startsWith('image/');
+    const next = document.createElement(video ? 'video' : 'img');
+    media.pause?.();
+    if (media.src) URL.revokeObjectURL(media.src);
+    media.replaceWith(next);
+    media = next;
+    next.playsInline = true;
+    $('seek').hidden = !video;
+    const failed = next.onerror = () => {
+      if (media !== next) return;
+      next.pause?.();
+      $('screen').hidden = $('change').hidden = document.querySelector('footer').hidden = true;
+      $('welcome').hidden = false;
+      $('message').textContent = '無法顯示這個檔案。請改用相容的影片，或從同一秒擷取圖片。';
+    };
+    next.addEventListener(video ? 'loadedmetadata' : 'load', () => {
+      if (media !== next) return;
+      if (video && (!next.videoWidth || !Number.isFinite(next.duration))) return failed();
+      $('welcome').hidden = true;
+      $('screen').hidden = $('change').hidden = document.querySelector('footer').hidden = false;
+      draw();
+      if (!video) return;
+      $('time').max = next.duration;
+      const refresh = () => {
+        $('time').value = next.currentTime;
+        $('clock').textContent = next.currentTime.toFixed(2) + ' 秒';
+        $('play').textContent = next.paused ? '播放' : '暫停';
+      };
+      next.onplay = next.onpause = next.ontimeupdate = refresh;
+      refresh();
+    });
+    next.src = URL.createObjectURL(file);
+  }
+  $('play').onclick = () => {
+    const clip = media;
+    if (clip.paused) clip.play().catch(error => { if (error.name !== 'AbortError') clip.onerror(); });
+    else clip.pause();
+  };
+  $('time').oninput = () => { media.pause(); media.currentTime = Number($('time').value); };
+</script>
+</html>
