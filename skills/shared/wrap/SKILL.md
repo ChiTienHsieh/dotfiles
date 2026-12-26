@@ -1,12 +1,12 @@
 ---
 name: "wrap"
-description: "結束目前工作階段。當使用者呼叫 $wrap，或要求收尾、完成目前工作並交付時使用：完成未竟事項、更新必要文件、清理外部 agent、交由 $tidy-workspace 整理 Git，最後用淺顯易懂、直觀的台灣繁中回報。"
+description: "結束目前工作階段。當使用者呼叫 $wrap，或要求收尾、完成目前工作並交付時使用：完成未竟事項、更新必要文件、清理外部 agent、整理本串暫存檔、交由 $tidy-workspace 整理 Git，最後用淺顯易懂、直觀的台灣繁中回報。"
 disable-model-invocation: true
 ---
 
 ## 封存前檢查
 
-若由 `retitle` 要求檢查，只讀取未竟工作、必要文件與本工作階段動過的儲存庫狀態，並依步驟 3 清理已完成且獲准關閉的外部 agent。不得完成未竟工作、修改文件、呼叫 `$tidy-workspace`、變更 Git 或遠端狀態，或更新標題；只要仍有未處理項目就回報未通過，交由使用者直接呼叫 `$wrap` 完成收尾。
+若由 `retitle` 要求檢查，只讀取未竟工作、必要文件與本工作階段動過的儲存庫狀態，依步驟 4 盤點暫存檔但不改動，並依步驟 3 清理已完成且獲准關閉的外部 agent。不得完成未竟工作、修改文件、呼叫 `$tidy-workspace`、變更 Git 或遠端狀態，或更新標題；只要仍有未處理項目就回報未通過，交由使用者直接呼叫 `$wrap` 完成收尾。
 
 ## 完整收尾
 
@@ -17,10 +17,14 @@ disable-model-invocation: true
    - 處理前，當下重新讀取其執行狀態與最新輸出，並依目前工具的權限規則確認可以關閉；閒置、標題或舊快照都不算完成證據。
    - 只有最新輸出明確顯示工作已結束、agent 也不再執行、確定不再需要，而且對應工具允許清理時，才可關閉；關閉後確認該 agent 已關閉或不再執行。
    - 無法操作、未獲授權、仍在執行，或 agent 原本就存在、屬於使用者、被刻意保留時，都必須保留並說明原因。
-4. 載入 `$tidy-workspace`：若目前環境提供 Skill tool，執行：Call the Skill tool with `tidy-workspace`. 否則完整讀取 `../tidy-workspace/SKILL.md`。依其規則整理本工作階段動過的每個儲存庫，並把目前 task 自己建立或明確接管的 Git artifacts 收到 terminal cleanup；可完成的 terminal cleanup 不得留給未來 session，證據不夠就算還沒收完，回報 blocker。使用者呼叫 `$wrap` 就是對本次 task 自己建立的 branch 與 worktree 清理的授權：符合 `$tidy-workspace`「收尾清理」的證據條件時，直接刪本機 worktree 與 branch 並回讀確認，不再列選項問「要不要刪」；停下條件也照該段，不在這裡另列。`~/dotfiles` 存在時也要檢查；從家目錄的符號連結修改檔案，可能不會反映在目前 worktree 的 Git 狀態中。Git 操作與 cleanup 判斷都以該 skill 為準。
-5. 處理與 `retitle` 的呼叫關係：
-   - 若使用者直接呼叫 `wrap`、步驟 1–4 確認可以封存且有改標題工具，從目前可用的 skills 清單取得名稱精確為 `retitle` 的唯一項目，完整讀取其 `SKILL.md`。只採用標記規則，再直接用改標題工具把開頭的狀態 emoji 更新為 `📦`；不得執行 `retitle` 的完整流程。
+4. 每個 agent 回看自己這串對話和工具紀錄，逐一盤點自己建立的暫存檔。動手前核對來源、路徑和用途，不按目錄、檔名或時間整批清除。Git 工作區內的檔案另依下一步的規則處理。
+   - 使用中的檔案、他人改過的檔案、使用者資料與交付物都留在原處。要交接或留存的暫存檔，依專案規則整理到合適的位置，不覆蓋既有檔案。能明顯省空間時才壓縮，並驗證能完整還原。
+   - 只有確定不再需要且有權刪除時，才刪除能重建或已有完整副本的暫存檔。壓縮後的原檔也一樣。處理完再核對結果。
+   - 不確定就原地保留。需要使用者決定時，優先用可點選的短選項，標出建議做法。
+5. 載入 `$tidy-workspace`：若目前環境提供 Skill tool，執行：Call the Skill tool with `tidy-workspace`. 否則完整讀取 `../tidy-workspace/SKILL.md`。依其規則整理本工作階段動過的每個儲存庫，並把目前 task 自己建立或明確接管的 Git artifacts 收到 terminal cleanup；可完成的 terminal cleanup 不得留給未來 session，證據不夠就算還沒收完，回報 blocker。使用者呼叫 `$wrap` 就是對本次 task 自己建立的 branch 與 worktree 清理的授權：符合 `$tidy-workspace`「收尾清理」的證據條件時，直接刪本機 worktree 與 branch 並回讀確認，不再列選項問「要不要刪」；停下條件也照該段，不在這裡另列。`~/dotfiles` 存在時也要檢查；從家目錄的符號連結修改檔案，可能不會反映在目前 worktree 的 Git 狀態中。Git 操作與 cleanup 判斷都以該 skill 為準。
+6. 處理與 `retitle` 的呼叫關係：
+   - 若使用者直接呼叫 `wrap`、步驟 1–5 確認可以封存且有改標題工具，從目前可用的 skills 清單取得名稱精確為 `retitle` 的唯一項目，完整讀取其 `SKILL.md`。只採用標記規則，再直接用改標題工具把開頭的狀態 emoji 更新為 `📦`；不得執行 `retitle` 的完整流程。
    - 若缺少改標題工具，或找不到唯一的 `retitle`，只略過標題更新並在最後回報。
-6. 用淺顯易懂、直觀的台灣繁中，說明已完成、驗證、commit 與 push 的內容、哪些外部 agent 已關閉或保留及原因，以及仍待決定的事項或阻礙。
+7. 用淺顯易懂、直觀的台灣繁中，說明已完成、驗證、commit 與 push 的內容、哪些外部 agent 已關閉或保留及原因、暫存檔的處理結果與保留位置，以及仍待決定的事項或阻礙。
 
 若使用者只想整理 Git 狀態或同步遠端，直接使用 `$tidy-workspace`。完整收尾的呼叫方向維持單向：`$wrap` 可以呼叫 `$tidy-workspace`，反過來不行。
