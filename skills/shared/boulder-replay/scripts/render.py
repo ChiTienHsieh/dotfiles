@@ -13,6 +13,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 import check_terms
 import dolby
+import seven
 
 W, H, FPS = 1080, 1920, 60
 BAND = 300
@@ -72,6 +73,7 @@ def check(plan, seconds, bilingual=False):
                 values = item[3:] if bilingual else item[3::2]
                 if any(not isinstance(v, str) or not v.strip() for v in values):
                     raise ValueError(f"Missing caption at {start}")
+    seven.check(plan.get("seven", []), seconds, bilingual)
     if "finish" in plan and not plan["moves"][-1][1] <= plan["finish"] < seconds:
         raise ValueError("Finish must follow the final move")
 
@@ -157,7 +159,13 @@ def overlays(plan, language, frames, palette=SDR):
     total = len(plan["moves"])
     blank = bytes(W*BAND*2*4)
     cues = []
-    intro = min(2.35, plan["moves"][0][0], *(x[0] for x in plan.get("speech", []) if x[2][0]=="t"))
+    for row in plan.get("speech", []):
+        tile = speech_card(row[col], row[col+2] if len(row) > col+2 else "", dialogue, palette)
+        cues.append((*row[:2], row[2][0]+"c", tile))
+    for line in plan.get("seven", []):
+        for start, end, tile in seven.tiles(line, language, width=W, hdr=palette == HDR):
+            cues.append((start, end, line["position"][0]+"c", tile))
+    intro = min(2.35, plan["moves"][0][0], *(a for a, _, pos, _ in cues if pos == "tc"))
     if intro > .4:
         player = ("玩家 " if zh else "PLAYER ") + plan.get("player", "7.")
         cues.append((0, intro, "tr", card(player, "", 0, total, False, family, palette)))
@@ -168,12 +176,8 @@ def overlays(plan, language, frames, palette=SDR):
         t = plan["finish"]
         tile = card("完攀！" if zh else "SEND!", "", total, total, True, family, palette)
         corner = plan["moves"][-1][2]
-        end = min(t+1.8, frames/FPS, *(x[0] for x in plan.get("speech", [])
-                                      if x[2][0] == corner[0] and x[0] > t))
+        end = min(t+1.8, frames/FPS, *(a for a, _, pos, _ in cues if pos == corner[0]+"c" and a > t))
         cues.append((t, end, corner, tile))
-    for row in plan.get("speech", []):
-        tile = speech_card(row[col], row[col+2] if len(row) > col+2 else "", dialogue, palette)
-        cues.append((*row[:2], row[2][0]+"c", tile))
 
     last = None
     for i in range(frames):

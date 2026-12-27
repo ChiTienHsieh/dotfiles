@@ -37,8 +37,11 @@ def mix_audio(source, score, target, plan, seconds, offset):
     effects(plan, seconds, fx)
     inputs = ["-i", str(source.resolve()), "-i", str(score.resolve()),
               "-f", "f32le", "-ar", str(RATE), "-ac", "1", "-i", str(fx)]
-    speech = "+".join(f"between(t,{a},{b})" for a,b,*_ in plan.get("speech", [])) or "0"
-    chain = [f"[1:a:0]asetpts=PTS-STARTPTS,volume='if({speech},0.34,1)':eval=frame[score]"]
+    voices = [(a, b) for a, b, *_ in plan.get("speech", [])]
+    voices.extend((s["chunks"][0][0], s["end"]) for s in plan.get("seven", []))
+    speech = "+".join(f"between(t,{a},{b})" for a, b in voices) or "0"
+    # A decoded audio frame can outlast the start of a short shout.
+    chain = [f"[1:a:0]asetpts=PTS-STARTPTS,aeval='val(ch)*if({speech},0.34,1)':c=same[score]"]
     streams = "[score][2:a]"
     if offset is not None:
         samples = round(offset * RATE)
