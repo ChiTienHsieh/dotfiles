@@ -95,7 +95,11 @@ class Replay(unittest.TestCase):
             run(*ff, "color=blue:s=180x320:r=60000/1001:d=1", "silent.mp4")
             run(*ff, "sine=440:d=1", "score.wav")
             run(*ff, "color=black:s=180x320:r=30:d=1", "low.mp4")
-            plan = {"moves": [[.2, .6, "tr", "換腳", "SWAP"]], "finish": .6}
+            plan = {"moves": [[.2, .6, "tr", "換腳", "SWAP"]], "finish": .6,
+                    "seven": [{"position": "bottom", "end": .6, "pose": "climb",
+                               "chunks": [[.2, "再", "One"], [.4, "來", " more"]]},
+                              {"position": "bottom", "end": 1, "pose": "wave",
+                               "chunks": [[.6, "耶！", "Yay!"]]}]}
             path = Path(tmp)/"cues.json"
             path.write_text(json.dumps(plan))
             options = ("--plan", path, "--score", "score.wav", "--out", "clip")
@@ -120,6 +124,57 @@ class Replay(unittest.TestCase):
             self.assertIn("只保留「Flag」", preview.stderr)
             self.assertTrue(Path(tmp, "preview-TW.mp4").is_file())
             self.assertFalse(Path(tmp, "preview-EN.mp4").exists())
+
+    def test_seven_words_keep_their_places(self):
+        with patch.dict(sys.modules), patch.object(sys, "path", [str(SCRIPT.parent), *sys.path]):
+            import render
+            import seven
+            from PIL import ImageChops
+
+            line = {"position": "top", "end": .45, "pose": "climb",
+                    "chunks": [[0, "再", "One"], [.2, "試一次", " more"]]}
+            plan = {"moves": [[.5, .9, "tr", "換腳", "SWAP"]], "seven": [line],
+                    "speech": [[0, .3, "bl", "加油！", "Go!"]]}
+            render.check(plan, 1, bilingual=True)
+            for pose in seven.POSES:
+                for language in ("TW", "EN"):
+                    for width in (360, 432, render.W):
+                        first, second = seven.tiles(line | {"pose": pose}, language, width=width)
+                        self.assertEqual((first[:2], second[:2]), ((0, .2), (.2, .45)))
+                        a, b = first[2], second[2]
+                        self.assertEqual(a.size, b.size)
+                        self.assertLessEqual(a.width, width*.8)
+                        self.assertLessEqual(a.height, round(width*render.BAND/render.W))
+                        self.assertEqual(a.getchannel("A").tobytes(), b.getchannel("A").tobytes())
+                        # Only the newly spoken trailing words change, never the name or first word.
+                        diff = ImageChops.difference(a.convert("RGB"), b.convert("RGB")).getbbox()
+                        self.assertIsNotNone(diff)
+                        self.assertGreater(diff[0], width*.07)
+                        self.assertLess(diff[2], a.width-width*.05)
+            frame = next(render.overlays(plan, "TW", 1, render.HDR))
+            self.assertTrue(any(frame[:len(frame)//2]))
+            self.assertTrue(any(frame[len(frame)//2:]))
+
+    def test_seven_rejects_bad_timings_and_missing_words(self):
+        with patch.dict(sys.modules), patch.object(sys, "path", [str(SCRIPT.parent), *sys.path]):
+            import seven
+            line = {"position": "bottom", "end": 1, "pose": "climb", "chunks": [[.1, "再來"]]}
+            for bad in ({"chunks": []}, {"chunks": [[]]}, {"end": 1.1}, {"end": True},
+                        {"chunks": [[False, "再來"]]},
+                        {"chunks": [[-.2, "再來"]]}, {"chunks": [[.5, "再"], [.4, "來"]]},
+                        {"chunks": [[.2, "再"], [1, "來"]]}, {"pose": "unknown"}, {"position": "left"}):
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    seven.check([line | bad], 1)
+            with self.assertRaises(ValueError):
+                seven.check([line], 1, bilingual=True)
+            with self.assertRaisesRegex(ValueError, "translation"):
+                next(seven.tiles(line, "EN", width=360))
+            with self.assertRaises(ValueError):
+                seven.check([line, line], 1)
+            with self.assertRaises(ValueError):
+                seven.bubble("再來", "來", pose="climb")
+            with self.assertRaisesRegex(ValueError, "Split"):
+                seven.bubble("再來" * 20, pose="peek")
 
     def test_caption_white(self):
         with patch.dict(sys.modules), patch.object(sys, "path", [str(SCRIPT.parent), *sys.path]):
@@ -168,7 +223,9 @@ class Replay(unittest.TestCase):
 
             seconds = float(video(source)["duration"])
             run("ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"sine=d={seconds}", "score.wav")
-            plan = {"moves": [[0, seconds, "tr", "換腳", "SWAP"]], "mute": [[0, seconds]]}
+            plan = {"moves": [[0, seconds, "tr", "換腳", "SWAP"]], "mute": [[0, seconds]],
+                    "seven": [{"position": "bottom", "end": seconds, "pose": "peek",
+                               "chunks": [[0, "哪顆？", "Which one?"]]}]}
             Path(tmp, "plan.json").write_text(json.dumps(plan))
             for name, flags, codec in (("hdr", [], "hevc"), ("sdr", ["--sdr"], "h264")):
                 run(sys.executable, SCRIPT, source, "--plan", "plan.json", "--score",
@@ -179,6 +236,26 @@ class Replay(unittest.TestCase):
                     self.assertEqual(stream["avg_frame_rate"], "60/1")
                     self.assertEqual(stream["color_transfer"],
                                      "arib-std-b67" if name == "hdr" else "bt709")
+
+    def test_music_ducks_once_for_overlapping_speakers(self):
+        from array import array
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(sys.modules), \
+                patch.object(sys, "path", [str(SCRIPT.parent), *sys.path]):
+            import mix
+            score, result = Path(tmp, "tone.wav"), Path(tmp, "mix.m4a")
+            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=440:d=1", score],
+                           check=True)
+            plan = {"moves": [], "speech": [[.4, .8, "bl", "加油！"]],
+                    "seven": [{"position": "top", "pose": "climb", "end": .6,
+                               "chunks": [[.2, "再"], [.3, "試一次"]]}]}
+            mix.mix_audio(score, score, result, plan, 1, None)
+            raw = subprocess.check_output(["ffmpeg", "-v", "error", "-i", result,
+                                           "-ar", "10000", "-ac", "1", "-f", "s16le", "-"])
+            samples = array("h", raw)
+            levels = [sum(map(abs, samples[i:i+800])) for i in range(600, 9000, 2000)]
+            for level in levels[1:4]:
+                self.assertAlmostEqual(level / levels[0], .34, delta=.04)
+            self.assertAlmostEqual(levels[-1] / levels[0], 1, delta=.04)
 
     def test_late_audio_redaction(self):
         import array
