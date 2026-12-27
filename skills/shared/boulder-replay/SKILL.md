@@ -101,7 +101,9 @@ python3 "$skill/scripts/render.py" climb.mov
 
 `position` 選 `top` 或 `bottom`，避開同時出現的招式和標題。`chunks` 的每段填起音秒數和這次新增的字，雙語版再加英文，保留英文單字間的空格。`end` 是整句消失的秒數。整句排好才逐段顯示，角色、框和先前的字都留在原位。太長就分句。
 
-預覽、自訂剪輯和正式版共用 [scripts/seven.py](scripts/seven.py) 與 [角色圖](assets/)。讓 Python 能從 `$skill/scripts` 匯入 `seven`，用 `seven.tiles(line, "TW", width=432)` 取得各段的開始、結束和透明圖層，`line` 是上面 `seven` 陣列中的一句。寬度填實際影片寬度，同一段只畫一次。縮到手機大小檢查圓臉上的句點、手和框邊是否清楚，別讓介面蓋住。
+預覽、自訂剪輯和正式版共用 [scripts/seven.py](scripts/seven.py) 與 [角色圖](assets/)。從 `$skill/scripts` 匯入 `seven` 後，先用 `seven.check(plan["seven"], seconds)` 檢查整段時間軸，`seconds` 填片長。雙語版加 `bilingual=True`。
+
+每句用 `seven.tiles(line, "TW", width=432)` 取得各段的開始、結束和透明圖層。`line` 是上面 `seven` 陣列中的一句。寬度填影片實際寬度，英文版用 `"EN"`。同一段只畫一次。縮到手機大小檢查圓臉上的句點、手和框邊是否清楚，別讓介面蓋住。
 
 ## 讓配樂跟著動作走
 

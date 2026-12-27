@@ -18,14 +18,14 @@ def check(lines, seconds, bilingual=False):
         if line.get("position") not in ("top", "bottom") or not isinstance(parts, list) or not parts:
             raise ValueError("Set a seven caption position and supply timed chunks")
         end = line.get("end")
-        if not isinstance(end, (float, int)) or not previous_end < end <= seconds + .001:
+        if type(end) not in (float, int) or not previous_end < end <= seconds + .001:
             raise ValueError("Invalid seven caption end")
         last = -1
         for part in parts:
             if not isinstance(part, list) or len(part) not in lengths:
                 raise ValueError("Provide a time, text and any required translation")
             at = part[0]
-            if not isinstance(at, (float, int)) or not (previous_end <= at < end and at > last):
+            if type(at) not in (float, int) or not (previous_end <= at < end and at > last):
                 raise ValueError("Invalid or overlapping seven caption time")
             if any(not isinstance(s, str) or not s.strip() for s in part[1:]):
                 raise ValueError("Missing seven caption text")
@@ -35,6 +35,10 @@ def check(lines, seconds, bilingual=False):
 
 def tiles(line, language, *, width, hdr=False):
     """Yield (start, end, RGBA tile). No future words are shown."""
+    if language not in ("TW", "EN"):
+        raise ValueError("Expected TW or EN")
+    # Preview editors can use one line directly, without calling render.check.
+    check([line], float("inf"), bilingual=language == "EN")
     chunks = line["chunks"]
     col = 1 if language == "TW" else 2
     full = "".join(part[col] for part in chunks)

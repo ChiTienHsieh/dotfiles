@@ -159,13 +159,16 @@ class Replay(unittest.TestCase):
         with patch.dict(sys.modules), patch.object(sys, "path", [str(SCRIPT.parent), *sys.path]):
             import seven
             line = {"position": "bottom", "end": 1, "pose": "climb", "chunks": [[.1, "再來"]]}
-            for bad in ({"chunks": []}, {"chunks": [[]]}, {"end": 1.1},
+            for bad in ({"chunks": []}, {"chunks": [[]]}, {"end": 1.1}, {"end": True},
+                        {"chunks": [[False, "再來"]]},
                         {"chunks": [[-.2, "再來"]]}, {"chunks": [[.5, "再"], [.4, "來"]]},
                         {"chunks": [[.2, "再"], [1, "來"]]}, {"pose": "unknown"}, {"position": "left"}):
                 with self.subTest(bad=bad), self.assertRaises(ValueError):
                     seven.check([line | bad], 1)
             with self.assertRaises(ValueError):
                 seven.check([line], 1, bilingual=True)
+            with self.assertRaisesRegex(ValueError, "translation"):
+                next(seven.tiles(line, "EN", width=360))
             with self.assertRaises(ValueError):
                 seven.check([line, line], 1)
             with self.assertRaises(ValueError):
