@@ -1,60 +1,33 @@
 """Shared 7. character captions. Make one tile per phrase, not per frame."""
-import subprocess as sp
 from functools import lru_cache
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter
+
+from boulder_replay.captions import font, stages
+
+
+def _states(line, language, **bounds):
+    if not isinstance(line, dict):
+        raise ValueError("Each seven caption must be an object")
+    if not isinstance(line.get("pose"), str) or line["pose"] not in POSES:
+        raise ValueError("Unknown seven pose")
+    if line.get("position") not in ("top", "bottom"):
+        raise ValueError("Set a seven caption position")
+    return stages(line, language, **bounds)
 
 
 def check(lines, seconds, bilingual=False):
     previous_end = 0
-    lengths = (3,) if bilingual else (2, 3)
     for line in lines:
-        if not isinstance(line, dict):
-            raise ValueError("Each seven caption must be an object")
-        parts = line.get("chunks")
-        if not isinstance(line.get("pose"), str) or line["pose"] not in POSES:
-            raise ValueError("Unknown seven pose")
-        if line.get("position") not in ("top", "bottom") or not isinstance(parts, list) or not parts:
-            raise ValueError("Set a seven caption position and supply timed chunks")
-        end = line.get("end")
-        if type(end) not in (float, int) or not previous_end < end <= seconds + .001:
-            raise ValueError("Invalid seven caption end")
-        last = -1
-        for part in parts:
-            if not isinstance(part, list) or len(part) not in lengths:
-                raise ValueError("Provide a time, text and any required translation")
-            at = part[0]
-            if type(at) not in (float, int) or not (previous_end <= at < end and at > last):
-                raise ValueError("Invalid or overlapping seven caption time")
-            if any(not isinstance(s, str) or not s.strip() for s in part[1:]):
-                raise ValueError("Missing seven caption text")
-            last = at
-        previous_end = end
+        _states(line, "EN" if bilingual else "TW", after=previous_end, until=seconds)
+        previous_end = line["end"]
 
 
 def tiles(line, language, *, width, hdr=False):
     """Yield (start, end, RGBA tile). No future words are shown."""
-    if language not in ("TW", "EN"):
-        raise ValueError("Expected TW or EN")
-    # Preview editors can use one line directly, without calling render.check.
-    check([line], float("inf"), bilingual=language == "EN")
-    chunks = line["chunks"]
-    col = 1 if language == "TW" else 2
-    full = "".join(part[col] for part in chunks)
-    visible = ""
-    for i, part in enumerate(chunks):
-        visible += part[col]
-        end = chunks[i+1][0] if i+1 < len(chunks) else line["end"]
-        yield part[0], end, bubble(full, visible, width=width, hdr=hdr, pose=line["pose"])
-
-
-@lru_cache
-def font(size):
-    family = "Noto Sans CJK TC:style=Bold"
-    filename, index = sp.check_output(
-        ["fc-match", "-f", "%{file}\\n%{index}", family], text=True).splitlines()
-    return ImageFont.truetype(filename, size, index=int(index))
+    for start, end, full, visible in _states(line, language):
+        yield start, end, bubble(full, visible, width=width, hdr=hdr, pose=line["pose"])
 
 
 # At 432 px wide: height and offsets from the middle of the bubble's right edge.
