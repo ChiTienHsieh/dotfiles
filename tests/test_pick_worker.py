@@ -35,21 +35,25 @@ class PickWorkerTests(unittest.TestCase):
         out, err = StringIO(), StringIO()
         with patch.object(sys, "argv", [str(SCRIPT), *args]), redirect_stdout(out), redirect_stderr(err):
             self.assertEqual(runpy.run_path(str(SCRIPT))["main"](), 0)
-        self.assertNotIn("private-value", out.getvalue() + err.getvalue())
+        self.warnings = err.getvalue()
+        self.assertNotIn("private-value", out.getvalue() + self.warnings)
         return out.getvalue()
 
     def test_absent_or_invalid_setting_does_not_enable_grok(self):
         self.assertTrue(self.pick(self.low, "--quiet").startswith("codex:"))
+        self.assertFalse(self.warnings)
         for value in ("", "private-value", "17.5", "-1", "0", "101", "17\n18", "17" + " " * 80):
             with self.subTest(value=value):
                 self.setting.write_text(value)
                 self.assertTrue(self.pick(self.low, "--quiet").startswith("codex:"))
+                self.assertTrue(self.warnings)
 
     def test_link_to_another_file_is_not_a_setting(self):
         target = self.setting.with_name("other")
         target.write_text("17")
         self.setting.symlink_to(target)
         self.assertTrue(self.pick(self.low, "--quiet").startswith("codex:"))
+        self.assertTrue(self.warnings)
 
     def test_both_must_report_strictly_below_local_threshold(self):
         self.setting.write_text("17\n")

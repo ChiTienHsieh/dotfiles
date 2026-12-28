@@ -33,7 +33,10 @@ def grok_threshold() -> int | None:
     """Only an explicit local percentage enables automatic Grok suggestions."""
     path = Path.home() / ".config/delegate/grok-threshold-percent"
     try:
-        if path.is_symlink() or not path.is_file():
+        if path.is_symlink():
+            print("warning: ignoring symbolic link for Grok threshold", file=sys.stderr)
+            return None
+        if not path.is_file():
             return None
         with path.open("rb") as config:
             raw = config.read(32)
