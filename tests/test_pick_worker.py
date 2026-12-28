@@ -69,6 +69,13 @@ class PickWorkerTests(unittest.TestCase):
         codex = usage("codex", 40, "2030-03-01T00:00:00Z")
         self.assertTrue(self.pick([claude, codex], "--quiet").startswith("codex:"))
 
+    def test_same_quota_and_reset_have_no_time_advantage(self):
+        for reset in (None, "2030-03-02T00:00:00Z"):
+            with self.subTest(reset=reset):
+                entries = [usage(provider, 40, reset) for provider in ("codex", "claude")]
+                self.assertEqual(self.pick(entries, "--quiet"),
+                                 "codex: tied at 40% remaining; no reset time advantage\n")
+
     def test_no_data_does_not_select_a_service_or_print_a_runbook(self):
         self.setting.write_text("100")
         self.assertTrue(self.pick([], "--quiet").startswith("none:"))
