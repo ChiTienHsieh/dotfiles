@@ -6,7 +6,7 @@
 ## 委派前
 
 - `codexbar usage --provider codex --source cli`：通常是週額度先用完。
-  quota 偏低就退回 Claude；headless Codex 是選項，不是非用不可。
+  額度不足時依 `SKILL.md` 的 `## Fallback` 處理，不自動換服務。
 
 ## CLI 走法（呼叫方是 Claude Code 或 Grok）
 
@@ -40,8 +40,7 @@ codex exec -p cc-worker --skip-git-repo-check \
 - `codex exec` 會載入 `~/.codex/AGENTS.md`。那些規則禁止這項任務的話，它會 exit 0、diff 是空的，
   外加一句客氣的拒絕：當成拒絕處理，去修規則，不要在開頭塞一段前言矇混過去。
 - `--search` 是最上層的 flag（`codex --search exec ...`），而且會把網路打開；只能用在可信任的輸入上。
-- 模型：`~/.codex/config.toml` 目前的預設是 `gpt-6-astra`（最強的一級）；
-  `gpt-5.6-luna` 是日常 worker 用的模型。自己讀設定檔，不要信這一行：
+- 模型：依 `SKILL.md` 的 `## Who` 選擇。本機預設值用這行查：
   `grep -n '^model' ~/.codex/config.toml`。`model_reasoning_effort` 有 low|medium|high|xhigh|max|ultra；
   每個模型支援的等級不同，以 `~/.codex/models_cache.json` 為準。
   其他看 `codex exec --help`。

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Pick which provider should be the headless worker and print its runbook.
+"""Suggest a provider by quota and print its runbook, without launching a worker.
 
 Reads live quota from `codexbar usage --provider both --source cli --json`,
-compares Claude vs Codex remaining, and falls through to Grok (whose quota
-codexbar cannot see) only when both are low. Routing policy beyond that lives
-in the `delegate` skill (~/dotfiles/skills/shared/delegate/SKILL.md).
+compares Claude vs Codex remaining, and only suggests Grok if both are below
+a locally configured threshold. Apply the delegate skill's role and permission
+checks separately. No usage data means no recommendation.
 
 Invoke via the absolute path ~/.claude/skills/delegate/scripts/pick-worker: that is the
 only path guaranteed across Claude Code, Codex, and Grok (Grok discovers the skill through
@@ -23,12 +23,27 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-# Below this remaining % on both Claude and Codex, recommend Grok (the overflow lane).
-GROK_THRESHOLD = 25
 CODEXBAR_TIMEOUT_S = 90
 PROVIDERS = ("claude", "codex", "grok")
 RUNBOOK_DIR = Path(__file__).resolve().parent.parent / "runbook"
 WINDOW_LABELS = {"primary": "session", "secondary": "weekly", "tertiary": "extra"}
+
+
+def grok_threshold() -> int | None:
+    """Only an explicit local percentage enables automatic Grok suggestions."""
+    path = Path.home() / ".config/delegate/grok-threshold-percent"
+    try:
+        if path.is_symlink() or not path.is_file():
+            return None
+        with path.open("rb") as config:
+            raw = config.read(32)
+        value = raw.strip()
+        if len(raw) < 32 and value.isdigit() and 1 <= int(value) <= 100:
+            return int(value)
+    except OSError:
+        pass
+    print("warning: invalid or unreadable Grok threshold; ignoring it", file=sys.stderr)
+    return None
 
 
 def caller_runtime() -> str:
@@ -53,7 +68,7 @@ def fetch_usage() -> tuple[dict[str, dict], str | None]:
     except subprocess.TimeoutExpired:
         return {}, f"codexbar timed out after {CODEXBAR_TIMEOUT_S}s"
     if proc.returncode != 0:
-        return {}, f"codexbar exited {proc.returncode}: {proc.stderr.strip()[:200]}"
+        return {}, f"codexbar exited {proc.returncode}"
     try:
         payload = json.loads(proc.stdout)
     except json.JSONDecodeError as exc:
@@ -65,7 +80,7 @@ def fetch_usage() -> tuple[dict[str, dict], str | None]:
             if not isinstance(entry, dict):
                 continue
             provider = entry.get("provider")
-            if provider not in PROVIDERS or "usage" not in entry:
+            if provider not in ("claude", "codex") or not isinstance(entry.get("usage"), dict):
                 continue
             windows = {}
             for key, label in WINDOW_LABELS.items():
@@ -78,8 +93,8 @@ def fetch_usage() -> tuple[dict[str, dict], str | None]:
                 }
             if windows:
                 usage[provider] = windows
-    except (KeyError, TypeError, ValueError, AttributeError) as exc:
-        return {}, f"codexbar output shape changed, usage unavailable: {exc}"
+    except (KeyError, TypeError, ValueError, OverflowError, AttributeError):
+        return {}, "codexbar output shape changed, usage unavailable"
     if not usage:
         return {}, "codexbar returned no Claude/Codex usage"
     return usage, None
@@ -100,10 +115,10 @@ def parse_ts(value: str | None) -> datetime:
         return datetime.max.replace(tzinfo=timezone.utc)
 
 
-def recommend(usage: dict[str, dict]) -> tuple[str, str]:
+def recommend(usage: dict[str, dict], threshold: int | None = None) -> tuple[str | None, str]:
     scored = {p: binding(w) for p, w in usage.items() if p in ("claude", "codex")}
     if not scored:
-        return "claude", "no quota data; defaulting to the built-in Claude subagent"
+        return None, "no quota data"
     if len(scored) == 1:
         # Only one of claude/codex reported usage. Don't fall through to Grok on the strength of
         # one low number when the other provider's state is simply unknown -- recommend the one
@@ -111,22 +126,19 @@ def recommend(usage: dict[str, dict]) -> tuple[str, str]:
         only, (rem, _) = next(iter(scored.items()))
         other = "codex" if only == "claude" else "claude"
         return only, f"only {only} usage visible ({rem}% remaining); {other} usage unknown"
-    if all(rem < GROK_THRESHOLD for rem, _ in scored.values()):
+    if threshold is not None and all(rem < threshold for rem, _ in scored.values()):
         resets = sorted((reset for _, reset in scored.values() if reset), key=parse_ts)
-        overflow = "use `--provider grok`, the overflow lane whose quota is not visible here"
-        when = (
-            f"earliest reset {resets[0]} -- sleep until then, or {overflow}"
-            if resets
-            else f"no reset time reported -- {overflow}"
-        )
-        return "grok", f"Claude and Codex both below {GROK_THRESHOLD}% remaining; {when}"
+        when = f"earliest reset {resets[0]}" if resets else "no reset time reported"
+        return "grok", f"Claude and Codex both below {threshold}% remaining; {when}; Grok quota unknown"
     ranked = sorted(
         scored.items(),
         key=lambda kv: (-kv[1][0], parse_ts(kv[1][1])),
     )
     best, (rem, reset) = ranked[0]
-    if len(ranked) > 1 and ranked[1][1][0] == rem:
-        return best, f"tied at {rem}% remaining; {best} resets sooner ({reset}) so its quota would be wasted"
+    if ranked[1][1][0] == rem:
+        if parse_ts(reset) == parse_ts(ranked[1][1][1]):
+            return best, f"tied at {rem}% remaining; no reset time advantage"
+        return best, f"tied at {rem}% remaining; earliest known reset {reset}"
     return best, f"most remaining ({rem}% on its binding window)"
 
 
@@ -140,7 +152,7 @@ def print_table(usage: dict[str, dict]) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--provider", choices=PROVIDERS, help="force a provider; skip quota lookup")
+    parser.add_argument("--provider", choices=PROVIDERS, help="show this provider's runbook; skip quota lookup")
     parser.add_argument("--quiet", action="store_true", help="print only the one-line recommendation")
     args = parser.parse_args()
 
@@ -151,20 +163,21 @@ def main() -> int:
         usage = {}
     else:
         usage, warning = fetch_usage()
-        provider, reason = recommend(usage)
+        provider, reason = recommend(usage, grok_threshold())
 
     if args.quiet:
-        print(f"{provider}: {reason}" + (f" [warning: {warning}]" if warning else ""))
+        print(f"{provider or 'none'}: {reason}" + (f" [warning: {warning}]" if warning else ""))
         return 0
 
     print(f"caller runtime: {runtime}" + ("  (native subagent, not CLI, if it matches)" if runtime != "unknown" else ""))
     if warning:
-        print(f"warning: {warning}; falling back to Claude", file=sys.stderr)
+        print(f"warning: {warning}", file=sys.stderr)
     if usage:
         print_table(usage)
-    print(f"\nrecommendation: {provider} -- {reason}\n")
-    runbook = RUNBOOK_DIR / f"{provider}.md"
-    print(runbook.read_text())
+    print(f"\nrecommendation: {provider or 'none'} -- {reason}\n")
+    if provider:
+        runbook = RUNBOOK_DIR / f"{provider}.md"
+        print(runbook.read_text())
     return 0
 
 
