@@ -3,7 +3,6 @@ import argparse
 import json
 import math
 import subprocess as sp
-from fractions import Fraction
 from functools import lru_cache
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -14,6 +13,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 import check_terms
 import dolby
 import seven
+from boulder_replay import media
 
 W, H, FPS = 1080, 1920, 60
 BAND = 300
@@ -36,14 +36,11 @@ CORNERS = ("tr", "tl", "br", "bl")
 
 
 def probe(path):
-    info = json.loads(sp.check_output([
-        "ffprobe", "-v", "error", "-show_streams", "-show_format",
-        "-of", "json", str(path.resolve())]))
-    video = next(s for s in info["streams"] if s["codec_type"] == "video"
-                 and not s.get("disposition", {}).get("attached_pic"))
-    seconds = float(video.get("duration", info["format"]["duration"]))
-    rate = float(Fraction(video["avg_frame_rate"]))
-    audio = next((s for s in info["streams"] if s["codec_type"] == "audio"), None)
+    return _report(path, media.probe(path))
+
+
+def _report(path, tracks):
+    video, seconds, rate, audio = tracks
     print(f"{path.name}  {path.stat().st_size / 1e6:.2f} MB  {video['codec_name']} "
           f"{video['width']}x{video['height']}  {rate:.3f} fps  {seconds:.3f}s  "
           f"{'Dolby Vision 8.4' if dolby.profile84(video) else video.get('color_transfer', 'unknown')}  "
@@ -242,15 +239,10 @@ def render(source, mix, target, plan, lang, frames, source_video, preserve):
         p.stdin.close()
         if p.wait():
             raise RuntimeError("Video encode failed")
-    video, duration, rate, audio = probe(target)
-    if (rate != FPS or abs(duration-frames/FPS) > .02 or not audio
-            or abs(float(audio["duration"])-duration) > .06):
-        raise RuntimeError("Unexpected output timing")
+    video, _, _, _ = _report(target, media.verify(target, frames, FPS))
     if preserve:
         dolby.check_output(source_video, video)
         dolby.check_frames(target, video["index"], frames)
-    sp.run(["ffmpeg", "-v", "error", "-xerror", "-i", str(target.resolve()),
-            "-f", "null", "-"], check=True)
 
 
 if __name__ == "__main__":

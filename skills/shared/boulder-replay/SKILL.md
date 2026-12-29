@@ -21,17 +21,23 @@ description: "把實拍抱石影片剪成 IG 直式短片。使用者提到抱�
 
 首次定稿前 X 固定為 0，小修加 Z，其餘改動加 Y。同輪比較的候選版共用版號，後面加 A、B 等標記。同一剪輯只換語言、解析度或編碼不升版，另加標記區分，別覆寫舊檔。
 
+## 新片先用共用剪輯庫
+
+Codex 和 Claude 都從這份技能的 [boulder_replay](scripts/boulder_replay/) 匯入共用功能，不必複製上一支影片的腳本。動手前先看[用法和可執行範例](references/library.md)：時間軸和起音、流式字幕、粉筆圈和推鏡、人物保色、混音、預覽和解碼檢查都可以分開用。標準招式字幕仍用下方的 `render.py`。
+
+`$skill` 是這份檔案所在的目錄。從影片的工作目錄執行 `PYTHONPATH="$skill/scripts" python3 edit.py`。故事、剪接點、逐字稿、遮罩和配樂選段留在各片工程。預覽和正式版共用剪接點，封存時記下用到的程式版本和套件版本；有未提交的程式修改時，一併留存重製需要的程式副本。
+
 ## 先看預覽
 
 預設從第一輪完整預覽就加入配樂，讓使用者一次評估畫面、剪輯節奏、字幕、配樂與現場原音的搭配。
 
 定稿前每一輪都只交付小檔，包括微調、換配樂和比較多個版本。優先縮短下載時間，別為每個候選版輸出或同步高畫質成品和備用版。選定方向不等於定稿；使用者確認定稿後才從原片輸出正式版，除非另有指定。
 
-- 用剪輯工具直接輸出預覽，不跑正式版的 render.py。Mac 預設用硬體編碼，沿用舊腳本時也別為了壓小檔案就跑兩輪 `libx265`。以每分鐘約 4 MB 為目標，可依內容調整。例如從剪好的直式 SDR 副本輸出：
+- 用剪輯工具直接輸出預覽，不跑正式版的 `render.py`。以每分鐘約 4 MB 為目標，可依內容調整。剪好的直式 SDR 副本已標為 Rec.709 時，優先用共用庫：
 
-  `ffmpeg -n -i edit.mp4 -vf fps=24,scale=360:640 -c:v hevc_videotoolbox -allow_sw 0 -tag:v hvc1 -pix_fmt yuv420p -b:v 350k -c:a aac -ac 2 -b:a 144k -movflags +faststart "v0.1.0 橘線 V4 預覽.mp4"`
+  `PYTHONPATH="$skill/scripts" python3 -c 'from boulder_replay.media import preview; preview("edit.mp4", "v0.1.0 橘線 V4 預覽.mp4")'`
 
-- 保留 `-allow_sw 0`，讓硬體編碼失敗時直接報錯。播放端不支援 HEVC 時，改用 `h264_videotoolbox` 並移除 `-tag:v hvc1`。若是沙箱阻擋，依權限流程重試。硬體編碼確實不可用時，才改用單輪軟體編碼並說明原因。
+- Mac 預設用 `hevc_videotoolbox`（`hvc1`），保留 `-allow_sw 0`，讓硬體編碼失敗時直接報錯。播放端不支援 HEVC 時，加 `encoder="h264_videotoolbox"`。若是沙箱阻擋，依權限流程重試。硬體確實不可用時，才指定 `encoder="libx264"` 單輪編碼並說明原因，不跑兩輪 `libx265`。
 - 保持原速，交付前核對實際大小、字幕可讀性與音畫同步，標明規格和檔案大小。
 - 初選配樂時先用同一段畫面比較，優先保留音質並對齊音量。剪成完整預覽時再依每首歌調整剪接點。需要看清快速動作或細節時，先補一小段原幀率或高解析度特寫，不必整支升級。
 - 可先比較短片再挑一組做完整預覽。修改已選的版本時，保留使用者喜歡的節奏、配樂與畫面。
@@ -40,7 +46,7 @@ description: "把實拍抱石影片剪成 IG 直式短片。使用者提到抱�
 
 ## 確認素材
 
-用 Python 3.10 以上、Pillow、FFmpeg、ffprobe 和 fontconfig。準備 Noto Sans CJK TC 粗體、Barlow Condensed 和 Montserrat 粗斜體。確認 `fc-match` 找到的字型能顯示繁中。以下用 `$skill` 代表這份檔案所在的目錄，從素材的工作目錄執行。
+用 Python 3.10 以上、Pillow、FFmpeg、ffprobe 和 fontconfig。準備 Noto Sans CJK TC 粗體、Barlow Condensed 和 Montserrat 粗斜體。確認 `fc-match` 找到的字型能顯示繁中。
 
 ```sh
 python3 "$skill/scripts/render.py" climb.mov
