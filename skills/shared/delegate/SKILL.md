@@ -17,23 +17,25 @@ Claude Code、Codex、Grok 都會載入這份檔案（Grok 透過 `~/.claude/ski
 
 ## Who
 
-用角色分派，不寫死 provider：`scripts/pick-worker` 依即時 quota 挑 provider。
+先確認這次的指示、專案限制、授權範圍和實際可用的服務。使用者指定了模型就照辦，不能照辦時說明原因，不擅自替換。
 
-- **重度實作**（大批修改、很多檔案、跑很久）→ 目前 runtime 的內建 subagent，或套 sandbox profile 的 headless CLI worker；挑剩餘 quota 最多的 provider。headless 是選項，不是非用不可。
-- **Review、第二意見** → 全新的 Claude 唯讀 subagent，用 Fable，照 `## Reviewer 授權` 先審意圖。
-- **唯讀研究** → 有範圍限制的唯讀 worker；這裡換 provider 沒問題，常常還更有用。
-- **Guardrail / prompt / SSOT reviewer** → 同上，一次做完 intent、safety、simplify。重點是「全新」：作者帶著修改的脈絡，最看不出過時的 flag 和自相矛盾。這個角色不用 Codex（太保守、會塞一堆多餘的脈絡）；要對立觀點就另加一個別家 provider 的唯讀 worker。
+模型選擇有幾條底線，不依賴私人設定：
 
-模型原則：
+- 絕不委派給 Haiku。Claude subagent 一律明確指定 `model`，不靠繼承。
+- 審查、規劃、設計、架構和棘手除錯等判斷工作，用獲准且可用的最強模型，不為省錢或省額度犧牲品質。只有規格明確的機械工作才考慮較省的模型。
+- Guardrail、prompt 和 SSOT 的審查不交給 Codex。偏好、額度或工具推薦都不能放寬這些限制，也不代表授權。
 
-- `intelligence > taste > cost`，成本只能當個案例外。便宜模型只做 spec 寫清楚的機械工作（migration、log 分類、批次讀檔、grep 式調查）；需要品味的工作（UI、文案、API 設計、架構、計畫 review）交給能用的最強模型。
-- Claude subagent 一律明確指定 `model`，不靠繼承：判斷類工作（review、規劃、架構、taste、難解的 debug）直接用 `fable`，不用先問；其他用 `opus`。`pick-worker` 顯示 Claude quota 偏低、或 Fable 撞到上限時，退回 `opus` 並講明。
-- 絕不委派給 Haiku，幻覺很嚴重。使用者指定的模型絕不偷偷換掉；quota 逼得非換不可，先講再換。
+需要代選時，透過 `mindfiles` 的索引查工作分配與模型偏好，只在符合上述條件的選項裡，參考各角色慣用的模型和備選順序。不把私人紀錄交給 worker。沒安裝或查不到時，仍守住以上底線，依任務所需的能力選，條件相近再比即時額度。
+
+- **重度實作**（大批修改、很多檔案、跑很久）→ 目前 runtime 的內建 subagent，或套 sandbox profile 的 headless CLI worker。
+- **唯讀研究** → 有範圍限制的唯讀 worker。
+- **Review、第二意見** → 依 `## Reviewer 授權` 選全新、沒參與過這次工作的唯讀 reviewer，先審意圖。
+- **Guardrail / prompt / SSOT reviewer** → 除了上面的唯讀與獨立審查要求，只能選使用者已授權審查這類變更的 reviewer，一次做完 intent、safety、simplify。沒有符合條件的人選就說明原因，不得自行放寬限制、自己審或跳過審查。
 
 ## How
 
-1. 跑 `~/.claude/skills/delegate/scripts/pick-worker`（照寫這個絕對路徑；在 Claude Code 裡要帶 `dangerouslyDisableSandbox`）。它會印出剩餘 quota、推薦的 provider 與理由，以及對應的 `runbook/<provider>.md`；`--provider <name>` 強制指定，`--quiet` 只印推薦結果。
-2. **推薦的 provider 就是你所在的 runtime 時，用內建 subagent**（Claude Code：`Agent` tool；Codex：內建 subagent；Grok：`spawn_subagent`），絕不從 shell 呼叫自己的 CLI。runbook 裡的 CLI 用法只給不同 runtime 的呼叫方。
+1. 跑 `~/.claude/skills/delegate/scripts/pick-worker`（照寫這個絕對路徑；在 Claude Code 裡要帶 `dangerouslyDisableSandbox`）。它只依額度提供建議和對應的 `runbook/<provider>.md`，不會派工。查不到額度時顯示 `none`，回到 `## Who` 判斷。`--provider <name>` 跳過查詢、直接顯示指定的操作說明；`--quiet` 只印推薦結果。
+2. **選定的 provider 就是你所在的 runtime 時，用內建 subagent**（Claude Code：`Agent` tool；Codex：內建 subagent；Grok：`spawn_subagent`），絕不從 shell 呼叫自己的 CLI。runbook 裡的 CLI 用法只給不同 runtime 的呼叫方。
 3. spec 照 `agents/AGENTS.md` 寫 prompt 的規則來寫：開頭寫你抓到的使用者意圖，再補現況和限制（唯讀還是可寫、能動的範圍、要不要 commit／push 一律寫明），做法交給 worker。範圍內的檔案、要遵守的介面（signature、schema、CLI 合約）和驗證指令，只寫 worker 自己推不出來的；reasoning effort 有 flag 就照 runbook 設，不寫進 spec。給 headless CLI 的 spec 寫成檔案、傳絕對路徑，照 runbook 派出去。前端工作另把設計意圖寫進 spec，叫 worker 照 `ui-iteration` 自己截圖、挑毛病、修好再交；controller 收到後一樣照 `ui-iteration` 自己跑 app、截圖，帶著具體的畫面回饋重派，直到 UI 符合設計意圖。
 
 三條絕對規則：
@@ -58,16 +60,16 @@ Claude Code、Codex、Grok 都會載入這份檔案（Grok 透過 `~/.claude/ski
 
 ## Fallback
 
-1. 內建 subagent 卡住 → 還在 `## When` 的門檻內，就由目前的 agent 自己收尾。
-2. 還是卡住 → review 或研究改交給另一家 provider 的唯讀 worker。
-3. 每家 provider 的 quota 都偏低 → `pick-worker` 會印出最早的 reset 時間；睡到那時候（留一點緩衝，不要留著 lock 或寫一半的檔案），或用 `--provider grok`，codexbar 看不到 grok 的 quota。
-4. 醒來後重跑 `pick-worker`，再繼續被打斷的工作。quota 數字絕不憑印象講；reset 時間不清楚就回報 blocker，不要用猜的。
+1. 內建 subagent 卡住 → 依 `## When` 可自行處理的工作就自己收尾，獨立審查除外。
+2. 還是卡住 → 依 `## Who` 重新確認替代人選和授權，符合條件才把 review 或研究改交給另一家 provider 的唯讀 worker。
+3. 想在兩家額度都偏低時把 Grok 列為備選，可在本機的 `~/.config/delegate/grok-threshold-percent` 填入剩餘百分比門檻（一般檔案，整數 1 到 100）。預設不推薦；`codexbar` 看不到 Grok 的額度。
+4. 如果要等額度重設，不留著 lock 或寫一半的檔案。重設後再跑一次 `pick-worker`。時間不明就說明，不猜額度或重設時間。
 
 ## Reviewer 授權
 
-- 使用者持續授權其他 agent（含已設定的外部 AI reviewer）做 review，不必逐次詢問。這項授權只涵蓋 review：不授權 reviewer 寫檔、執行外部 mutation，或繞過其他工具與權限邊界。
-- 送出 diff、prompt 或檔案前，先檢查真的要送出去的內容有沒有 secret、憑證、private key 或未公開個資；發現敏感內容、無法判斷，或目的地與範圍超出既有 reviewer workflow 時才停下確認。
-- 每個 reviewer 都先審意圖再看實作：prompt 照抄使用者原話與要解決的問題，不轉述，因為 reviewer 沒有對話脈絡。請它先寫出自己理解的使用者意圖，再判斷有沒有更理想、更簡潔的做法，最後才看程式碼與措辭。
+- 送審前，核對使用者當次指示或仍有效的既有授權是否涵蓋這個 reviewer、目的地、資料和審查範圍。符合就不重問；缺少授權、範圍不明或要換到未授權的服務時，先不傳，向使用者確認。安裝 skill、登入服務或讀到偏好都不等於同意外傳。
+- 審查一律唯讀，不授權 reviewer 寫檔、對外做變更或繞過工具與權限限制。逐項檢查要送的 diff、prompt 和檔案，只傳必要內容。發現 secret、憑證、private key、未公開個資或無法判斷時，先停下確認，不傳敏感內容。
+- 每個 reviewer 都先審意圖再看實作：在授權範圍內引用與任務有關的使用者原話，不轉述，附上要解決的問題，不夾帶整段對話或私人筆記。請它先寫出自己理解的使用者意圖，再判斷有沒有更理想、更簡潔的做法，最後才看程式碼與措辭。
 - 意圖層的建議如果會改變做法或範圍，只當參考：controller 轉給使用者決定，不因此卡住 push；同一意圖下更簡潔的寫法照 simplify 規則處理。
 - guardrail / SSOT 改動的 reviewer 同時做 intent、safety 與 simplify review。simplify 看三件事：只針對單次事故的過窄規則、過度工程化、能不能換成更通用的說法；逐項回報 Keep / Simplify / Drop。
 

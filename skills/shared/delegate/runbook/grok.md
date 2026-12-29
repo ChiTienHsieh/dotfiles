@@ -5,8 +5,8 @@
 
 ## 委派前
 
-- SuperGrok 的 quota 是獨立的，`codexbar` 讀不到，所以 Grok 是溢位用的那條路：
-  Claude 和 Codex 都偏低時才用，並且留意 Grok 自己的 rate-limit 錯誤。
+- `codexbar` 讀不到 SuperGrok 的額度。`pick-worker` 的建議取決於本機設定（見 `SKILL.md` 的 `## Fallback`），
+  不能證明帳號可用或已獲授權。先依 `## Who` 確認，再留意 Grok 自己的 rate-limit 錯誤。
 
 ## CLI 走法（呼叫方是 Claude Code 或 Codex）
 
