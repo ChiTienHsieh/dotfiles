@@ -81,6 +81,16 @@ class ReviewPacket(unittest.TestCase):
             self.record(3, result=json.dumps(self.vote | change))
             self.check(ok=False)
 
+    def test_linked_pr_results_or_reply_are_rejected(self):
+        self.approve()
+        for path in (self.pr, self.results, self.results / "0"):
+            original = path.rename(path.with_suffix(".original"))
+            path.symlink_to(original)
+            self.check(ok=False)
+            path.unlink()
+            original.rename(path)
+        self.check()
+
     def test_changed_pr_or_commit_invalidates_every_vote(self):
         self.approve()
         original = self.pr.read_bytes()
@@ -96,6 +106,21 @@ class ReviewPacket(unittest.TestCase):
         self.check("prepare", ok=False)
         self.edit(b"\x00\x01")
         self.edit(b"regular text\n")
+        self.check("prepare", ok=False)
+
+    def test_intermediate_submodule_is_not_a_text_change(self):
+        self.git("update-index", "--add", "--cacheinfo", "160000",
+                 subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.repo,
+                                         env=self.env, text=True).strip(), "linked")
+        self.git("commit", "-qm", "add gitlink")
+        self.git("update-index", "--force-remove", "linked")
+        self.git("commit", "-qm", "remove gitlink")
+        self.check("prepare", ok=False)
+
+    def test_symlink_in_history_is_not_its_target(self):
+        (self.repo / "linked").symlink_to("example")
+        self.git("add", "linked")
+        self.git("commit", "-qm", "add symlink")
         self.check("prepare", ok=False)
 
     def test_branch_change_or_ambiguous_pr_is_not_the_same_packet(self):

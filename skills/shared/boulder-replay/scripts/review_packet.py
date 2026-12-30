@@ -42,9 +42,14 @@ def packet(pr):
                   "--format=raw", "--encoding=none", "--no-color", "--no-decorate",
                   "--no-show-signature", "--no-notes", "--no-renames", "--no-textconv",
                   "--no-ext-diff", "--no-relative", "--ignore-submodules=none", "--diff-merges=first-parent",
-                  "--numstat", "--full-index", "-p", f"{base}..{head}")
+                  "--raw", "--no-abbrev", "--numstat", "--full-index", "-p", f"{base}..{head}")
     if not history or b"\0" in history or b"\n-\t-\t" in history:
         raise ValueError("Cannot review empty or binary history as text")
+    # Raw diff records start with :oldmode newmode. A link is not its target.
+    for line in history.splitlines():
+        if line.startswith(b":") and any(mode not in (b"000000", b"100644", b"100755")
+                                       for mode in line[1:].split()[:2]):
+            raise ValueError("Only regular files can be reviewed")
     metadata = json.dumps(dict(base=base, head=head, branch=branch, pr=pr),
                           ensure_ascii=False, sort_keys=True, indent=2)
     data = metadata + "\n\n" + history.decode("utf-8")
@@ -53,6 +58,8 @@ def packet(pr):
 
 def verify(digest, folder):
     """Check every result, not just three favorable ones. IDs are not authentication."""
+    if folder.is_symlink() or not folder.is_dir():
+        raise ValueError("Expected a review directory, not a link")
     sessions = set()
     for path in folder.iterdir():
         if path.is_symlink() or not path.is_file():
@@ -83,12 +90,14 @@ def main():
     if (args.action == "verify") != (args.results is not None):
         parser.error("Supply a results directory only for verify")
     try:
+        if args.pr.is_symlink() or not args.pr.is_file():
+            raise ValueError("Expected a regular PR text file")
         digest, text = packet(read_json(args.pr.read_bytes()))
         if args.action == "prepare":
             print(f"SHA256 {digest}\n{text}", end="")
         else:
             count = verify(digest, args.results)
-            print(f"{count} matching approvals: {digest}")
+            print(f"{count} matching reviews (consistency only): {digest}")
     except (ValueError, TypeError, KeyError, OSError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"Review blocked: {error}\n")
 
