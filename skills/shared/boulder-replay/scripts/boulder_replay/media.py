@@ -58,10 +58,12 @@ def _sdr(video):
 
 
 def preview(source, output, *, mix=None, width=360, fps=24, video_kbps=350,
-            audio_kbps=144, encoder="hevc_videotoolbox"):
+            audio_kbps=144, encoder="hevc_videotoolbox", card=None):
     """Encode an upright, square-pixel Rec.709 edit. No HDR conversion or silent fallback.
 
     The optional audio file is an already synchronized mix, not another stem.
+    An ending that holds still is refused. `card` is the second where a title card or an empty
+    wall takes over. The picture before it is then checked instead.
     Publish by linking a validated file on the same filesystem, never overwriting.
     """
     output = Path(output)
@@ -78,6 +80,9 @@ def preview(source, output, *, mix=None, width=360, fps=24, video_kbps=350,
     frames = math.floor(duration*fps + Fraction(1, 2))
     if not frames or (mix is None and not audio):
         raise ValueError("Supply an edit of at least one frame and a synchronized audio mix")
+    import check_ending  # Needs NumPy and OpenCV. Reading and verifying media does not.
+    if issue := check_ending.problem(source, card):
+        raise ValueError(issue)
     inputs = ["-i", str(Path(source).resolve())]
     if mix is not None:
         inputs += ["-i", str(Path(mix).resolve())]

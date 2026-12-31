@@ -6,7 +6,7 @@ import subprocess as sp
 import sys
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "skills/shared/boulder-replay/scripts"
@@ -174,7 +174,9 @@ class Delivery(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "needs FFmpeg")
     def test_checked_preview_and_failure_leave_no_partial_or_overwritten_file(self):
-        with TemporaryDirectory() as tmp:
+        ending = Mock()  # The real check needs OpenCV and has its own tests.
+        ending.problem.return_value = None
+        with TemporaryDirectory() as tmp, patch.dict(sys.modules, check_ending=ending):
             source, mix, target, short, failed = [Path(tmp)/s for s in (
                 "silent.mp4", "mix.wav", "checked.mp4", "short.wav", "failed.mp4")]
             ff = ["ffmpeg", "-v", "error", "-nostdin", "-f", "lavfi", "-i"]
@@ -187,6 +189,11 @@ class Delivery(unittest.TestCase):
                 media.preview(source, failed)
             with self.assertRaisesRegex(RuntimeError, "timing"):
                 media.preview(source, failed, mix=short, width=90, encoder="libx264")
+            ending.problem.return_value = "frozen"
+            with self.assertRaisesRegex(ValueError, "frozen"):
+                media.preview(source, failed, mix=mix, width=90, encoder="libx264")
+            ending.problem.assert_called_with(source, None)
+            ending.problem.return_value = None
             self.assertFalse(failed.exists())
             media.preview(source, target, mix=mix, width=90, encoder="libx264")
             vid, seconds, rate, sound = media.probe(target)

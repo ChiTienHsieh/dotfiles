@@ -255,6 +255,8 @@ if __name__ == "__main__":
     parser.add_argument("--bilingual", action="store_true", help="Also export an English replay")
     parser.add_argument("--allow-duplicates", action="store_true")
     parser.add_argument("--sdr", action="store_true", help="Convert Dolby Vision 8.4 to SDR")
+    parser.add_argument("--card", type=float, metavar="SECONDS",
+                        help="When the title card or empty wall at the end starts")
     args = parser.parse_args()
     video, seconds, rate, audio = probe(args.source)
     if not args.plan:
@@ -268,6 +270,9 @@ if __name__ == "__main__":
     plan = json.loads(args.plan.read_text(encoding="utf-8"))
     check(plan, seconds, args.bilingual)
     check_terms.report(plan)
+    import check_ending
+    if issue := check_ending.problem(args.source, args.card):
+        parser.error(issue)
     languages = ("TW", "EN") if args.bilingual else ("TW",)
     is_dv = dolby.profile84(video)
     if dolby.side_data(video, "DOVI configuration record") and not is_dv:

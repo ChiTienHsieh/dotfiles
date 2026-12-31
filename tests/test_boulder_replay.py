@@ -86,10 +86,25 @@ class DolbyVision(unittest.TestCase):
                      and importlib.util.find_spec("PIL"),
                      "requires FFmpeg, fontconfig and Pillow")
 class Replay(unittest.TestCase):
+    # Runs the export with a stand-in for the ending check, which needs OpenCV and has its own tests.
+    # Its first argument is what that check finds wrong, if anything.
+    EXPORT = """
+import runpy, sys, types
+found, script, *rest = sys.argv[1:]
+sys.modules["check_ending"] = types.SimpleNamespace(
+    problem=lambda path, card: found and f"{found} {path} {card}")
+sys.path.insert(0, script.rpartition("/")[0])
+sys.argv = [script, *rest]
+runpy.run_path(script, run_name="__main__")
+"""
+
     def test_portrait(self):
         with tempfile.TemporaryDirectory() as tmp:
             def run(*args, check=True):
                 return subprocess.run(args, cwd=tmp, check=check, capture_output=True, text=True)
+
+            def export(*args, found="", check=True):
+                return run(sys.executable, "-c", self.EXPORT, found, SCRIPT, *args, check=check)
 
             ff = ("ffmpeg", "-v", "error", "-f", "lavfi", "-i")
             run(*ff, "color=blue:s=180x320:r=60000/1001:d=1", "silent.mp4")
@@ -103,9 +118,13 @@ class Replay(unittest.TestCase):
             path = Path(tmp)/"cues.json"
             path.write_text(json.dumps(plan))
             options = ("--plan", path, "--score", "score.wav", "--out", "clip")
-            rejected = run(sys.executable, SCRIPT, "low.mp4", *options, check=False)
+            rejected = export("low.mp4", *options, check=False)
             self.assertIn("Below 59 fps", rejected.stderr)
-            run(sys.executable, SCRIPT, "silent.mp4", *options, "--bilingual")
+            held = export("silent.mp4", *options, "--card", ".5", found="It holds still:", check=False)
+            self.assertEqual(held.returncode, 2)
+            self.assertIn("It holds still: silent.mp4 0.5", held.stderr)
+            self.assertEqual(list(Path(tmp).glob("clip*")), [])
+            export("silent.mp4", *options, "--bilingual")
             for lang in ("TW", "EN"):
                 info = run("ffprobe", "-v", "error", "-show_streams", "-of", "json",
                            f"clip-{lang}.mp4")
@@ -118,9 +137,9 @@ class Replay(unittest.TestCase):
                   "speech": [[.3, .8, "bl", "加油！"]]}
             path.write_text(json.dumps(tw))
             options = (*options[:-1], "preview")
-            rejected = run(sys.executable, SCRIPT, "silent.mp4", *options, "--bilingual", check=False)
+            rejected = export("silent.mp4", *options, "--bilingual", check=False)
             self.assertIn("Provide both translations", rejected.stderr)
-            preview = run(sys.executable, SCRIPT, "silent.mp4", *options)
+            preview = export("silent.mp4", *options)
             self.assertIn("只保留「Flag」", preview.stderr)
             self.assertTrue(Path(tmp, "preview-TW.mp4").is_file())
             self.assertFalse(Path(tmp, "preview-EN.mp4").exists())
