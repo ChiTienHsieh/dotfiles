@@ -92,9 +92,9 @@ python3 "$skill/scripts/render.py" climb.mov
   ],
   "finish": 6,
   "seven": [
-    {"position": "top", "pose": "peek", "end": 1.7, "chunks": [[0.2, "這顆"], [0.7, "嗎？"]]},
-    {"position": "bottom", "pose": "climb", "end": 3.9, "chunks": [[2.6, "抓到了！"]]},
-    {"position": "top", "pose": "wave", "end": 5.9, "chunks": [[4.2, "耶！"]]}
+    {"position": "top", "end": 1.7, "chunks": [[0.2, "這顆"], [0.7, "嗎？"]]},
+    {"position": "bottom", "end": 3.9, "chunks": [[2.6, "抓到了！"]]},
+    {"position": "top", "end": 5.9, "chunks": [[4.2, "耶！"]]}
   ],
   "speech": [[0.5, 1.8, "bl", "又是它！", null, "（那顆小腳點）"]],
   "mute": [[2.0, 2.2]]
@@ -103,13 +103,13 @@ python3 "$skill/scripts/render.py" climb.mov
 
 ## 讓觀眾認出 7. 在說話
 
-確認是 7. 的台詞就放進 `seven`。白圓臉上只留粉紅色「7.」，台詞前面別再寫一次，免得看起來像第七點。每句依情境選一個 `pose`，問話用 `peek` 趴在框上看，攀爬用 `climb` 攀著框邊，歡呼用 `wave` 坐著揮手。岩友或聽不出是誰的話用 `speech`。兩人同時出聲時分放上下兩側。
+確認是 7. 的台詞就放進 `seven`，用尖角在右下的粉紅框。框裡只放台詞，前面別寫「7.」，免得看起來像第七點。岩友或聽不出是誰的話用 `speech`。兩人同時出聲時分放上下兩側。
 
-`position` 選 `top` 或 `bottom`，避開同時出現的招式和標題。`chunks` 的每段填起音秒數和這次新增的字，雙語版再加英文，保留英文單字間的空格。`end` 是整句消失的秒數。整句排好才逐段顯示，角色、框和先前的字都留在原位。太長就分句。
+`position` 選 `top` 或 `bottom`，避開同時出現的招式和標題。`chunks` 的每段填起音秒數和這次新增的字，雙語版再加英文，保留英文單字間的空格。`end` 是整句消失的秒數。整句排好才逐段顯示，框和先前的字都留在原位。太長就分句。
 
-預覽、自訂剪輯和正式版共用 [scripts/seven.py](scripts/seven.py) 與 [角色圖](assets/)。從 `$skill/scripts` 匯入 `seven` 後，先用 `seven.check(plan["seven"], seconds)` 檢查整段時間軸，`seconds` 填片長。雙語版加 `bilingual=True`。
+預覽、自訂剪輯和正式版共用 [scripts/seven.py](scripts/seven.py)。從 `$skill/scripts` 匯入 `seven` 後，先用 `seven.check(plan["seven"], seconds)` 檢查整段時間軸，`seconds` 填片長。雙語版加 `bilingual=True`。
 
-每句用 `seven.tiles(line, "TW", width=432)` 取得各段的開始、結束和透明圖層。`line` 是上面 `seven` 陣列中的一句。寬度填影片實際寬度，英文版用 `"EN"`。同一段只畫一次。縮到手機大小檢查圓臉上的句點、手和框邊是否清楚，別讓介面蓋住。
+每句用 `seven.tiles(line, "TW", width=432)` 取得各段的開始、結束和透明圖層。`line` 是上面 `seven` 陣列中的一句。寬度填影片實際寬度，英文版用 `"EN"`。同一段只畫一次。縮到手機大小檢查字和尖角是否清楚，別讓介面蓋住。
 
 ## 讓配樂跟著動作走
 

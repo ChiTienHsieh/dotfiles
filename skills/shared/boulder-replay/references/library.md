@@ -35,7 +35,7 @@ assert stages(cue)[0] == (2.25, 2.75, "再高一點，就到了！", "再高一�
 
 ## 字幕和畫面
 
-- [seven.tiles](../scripts/seven.py) 畫主角；`captions.friend_tiles(cue, "TW", width=432)` 畫白底岩友對話，至多兩行，可手動用 `\n` 換行。都回傳「起秒、迄秒、Pillow 透明圖」。先算好每個狀態，再從第一個字開始逐段顯示，同一段只畫一次。改用自訂版面就直接讀 `stages`。預覽和正式版用同一份起音資料，寬度填當次畫面寬度。標準 `render.py` 的 `speech` 格式不變。
+- [seven.tiles](../scripts/seven.py) 畫 7. 的粉紅框；`captions.friend_tiles(cue, "TW", width=432)` 畫白底岩友對話，至多兩行，可手動用 `\n` 換行。都回傳「起秒、迄秒、Pillow 透明圖」。先算好每個狀態，再從第一個字開始逐段顯示，同一段只畫一次。改用自訂版面就直接讀 `stages`。預覽和正式版用同一份起音資料，寬度填當次畫面寬度。標準 `render.py` 的 `speech` 格式不變。
 - [effects](../scripts/boulder_replay/effects.py) 用 OpenCV 的 8 位元 BGR 畫面和 BGRA 透明圖層。色筆填 RGB。下面延續前例，以合成畫面試排。疊字在推鏡之後，避免字跟著岩牆縮放。
 
 ```python
