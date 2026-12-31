@@ -86,6 +86,7 @@ class DolbyVision(unittest.TestCase):
                      and importlib.util.find_spec("PIL"),
                      "requires FFmpeg, fontconfig and Pillow")
 class Replay(unittest.TestCase):
+    @unittest.skipUnless(importlib.util.find_spec("cv2"), "the ending check needs OpenCV")
     def test_portrait(self):
         with tempfile.TemporaryDirectory() as tmp:
             def run(*args, check=True):

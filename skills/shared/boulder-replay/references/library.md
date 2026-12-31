@@ -8,7 +8,7 @@ skill="$HOME/.codex/skills/boulder-replay"
 PYTHONPATH="$skill/scripts" python3 edit.py
 ```
 
-Python 3.10 以上。時間軸、字幕時間和影片檢查只用標準函式庫；讀寫影片另需 FFmpeg 和 ffprobe。要畫字幕，加 Pillow、fontconfig 和技能指定的字型；做特效加 NumPy 和 OpenCV；混音加 NumPy，處理人聲、控制動態或比對聲音再加 SciPy。已有專案環境就沿用。另開環境的例子：
+Python 3.10 以上。時間軸、字幕時間、`media.probe` 和 `media.verify` 只用標準函式庫；讀寫影片另需 FFmpeg 和 ffprobe。要畫字幕，加 Pillow、fontconfig 和技能指定的字型；做特效或輸出預覽（會檢查片尾）加 NumPy 和 OpenCV；混音加 NumPy，處理人聲、控制動態或比對聲音再加 SciPy。已有專案環境就沿用。另開環境的例子：
 
 ```sh
 PYTHONPATH="$skill/scripts" uv run --no-project --with pillow --with numpy --with opencv-python-headless --with scipy python edit.py
@@ -65,5 +65,5 @@ for start, end, tile in tiles:
 - 原音有低頻雜音時，可試 `audio.voice(room)` 讓說話聲更清楚。忽大忽小時再試 `audio.compress(room, threshold=-16, ratio=3)`。混完用 `audio.limit(dest, ceiling=-2)` 留出峰值空間。這三個函式都回傳新陣列，預設每秒 48,000 個樣本，其他取樣率要傳 `rate`。這些是可選的處理方式，先和原音比較，編碼後再聽一次。
 - `audio.mix_into(dest, clip, at=2, start=.5, end=1.5, gain=[(0, -9), (.3, -3), (.9, -12)], rate=48000)`：在第 2 秒混入原音的 0.5 到 1.5 秒。兩邊用同取樣率、同聲道數的浮點陣列，第一維是樣本。音量控制點相對於這段聲音的開頭，單位是秒和分貝；也可只給一個分貝數。超過目的音軌尾端會截短，回傳實際混入的樣本數。混完再檢查峰值。標準混音仍用 [mix.py](../scripts/mix.py)。
 - `lag, match = audio.alignment(reference, actual)`：用同取樣率、等長的單聲道片段比對同一聲響。正值表示成片晚了 `lag` 個樣本。相關性低、重複鼓點或只有背景聲時別只看數字；回到畫面檢查動作對拍。
-- `media.preview("edit.mp4", "v0.1.0 預覽.mp4")` 用已合成、方向正確、正方形像素、標為 Rec.709 的 SDR 影片。無聲影片可加 `mix="mix.wav"` 指定已對好的完整混音。預設寬 360、每秒 24 格、保留比例，Mac 硬體編碼失敗會報錯。相容性或硬體限制的選項見 [預覽規則](../SKILL.md#先看預覽)。不覆寫檔案，不直接轉 HDR。
+- `media.preview("edit.mp4", "v0.1.0 預覽.mp4")` 用已合成、方向正確、正方形像素、標為 Rec.709 的 SDR 影片。無聲影片可加 `mix="mix.wav"` 指定已對好的完整混音。預設寬 360、每秒 24 格、保留比例，Mac 硬體編碼失敗會報錯。輸出前先做[片尾檢查](../SKILL.md#片尾讓人一直動)，畫面停住就報錯。片尾是字卡或空牆時，用 `card=59.8` 說明它從第幾秒開始。相容性或硬體限制的選項見 [預覽規則](../SKILL.md#先看預覽)。不覆寫檔案，不直接轉 HDR。
 - `media.probe(path)` 回傳影像軌、秒數、平均幀率、聲音軌。自訂輸出用 `media.verify(path, len(cut), cut.fps)` 檢查同幀率的成片長度、音畫起點並完整解碼計格。這不代表台詞、動作或音樂已對拍。Dolby Vision 另用 [dolby.py](../scripts/dolby.py) 驗證格式和逐格資訊。
