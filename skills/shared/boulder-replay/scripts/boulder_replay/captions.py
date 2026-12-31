@@ -1,4 +1,4 @@
-"""Timed caption prefixes shared by character bubbles and off-camera quotes."""
+"""Timed caption prefixes shared by the climber's pink bubbles and off-camera quotes."""
 from functools import lru_cache
 import math
 import subprocess as sp
