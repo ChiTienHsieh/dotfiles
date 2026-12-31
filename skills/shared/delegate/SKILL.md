@@ -1,6 +1,6 @@
 ---
 name: delegate
-description: "規劃或把實作、研究、review 委派給另一個 agent 時使用：決定交給哪個 provider 或 worker、回答 quota / rate-limit / usage-reset 問題，或以 headless 方式跑 codex、grok、claude CLI（codex exec、grok -p、claude -p）。整條流程都在這裡：要不要委派、哪個角色交給誰、讓寫入模式安全的 sandbox profile、spec 格式，以及驗收規則。"
+description: "規劃或把實作、研究、review 委派給另一個 agent 時使用：決定交給哪個 provider 或 worker、回答 quota / rate-limit / usage-reset 問題，或以 headless 方式跑 codex、grok、claude CLI（codex exec、grok -p、claude -p）；要請 Codex 聽音檔或影片裡的聲音也用這份。整條流程都在這裡：要不要委派、哪個角色交給誰、讓寫入模式安全的 sandbox profile、spec 格式，以及驗收規則。"
 allowed-tools: Bash(~/.claude/skills/delegate/scripts/pick-worker:*)
 ---
 
@@ -29,6 +29,7 @@ Claude Code、Codex、Grok 都會載入這份檔案（Grok 透過 `~/.claude/ski
 
 - **重度實作**（大批修改、很多檔案、跑很久）→ 目前 runtime 的內建 subagent，或套 sandbox profile 的 headless CLI worker。
 - **唯讀研究** → 有範圍限制的唯讀 worker。
+- **聽寫、認台詞、試聽混音** → 聽得到聲音的 Codex 模型，照 `runbook/codex.md` 的「聽聲音」。
 - **Review、第二意見** → 依 `## Reviewer 授權` 選全新、沒參與過這次工作的唯讀 reviewer，先審意圖。
 - **Guardrail / prompt / SSOT reviewer** → 除了上面的唯讀與獨立審查要求，只能選使用者已授權審查這類變更的 reviewer，一次做完 intent、safety、simplify。沒有符合條件的人選就說明原因，不得自行放寬限制、自己審或跳過審查。
 

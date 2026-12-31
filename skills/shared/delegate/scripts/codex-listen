@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Let an audio-capable Codex model hear local files, and save its answer.
+
+`codex exec` cannot do this: it silently drops audio attachments. `codex app-server` accepts
+them as `localAudio` input, so this sends one turn over stdio and waits for the answer.
+
+Listening needs no tools, so the conversation starts without any: no shell, MCP servers,
+connectors or inherited AGENTS.md. The read-only worker profile stays on as a second layer. If
+Codex does not confirm both, nothing is sent.
+
+    ~/.claude/skills/delegate/scripts/codex-listen --out /abs/answer.md /abs/spec.md /abs/clip.wav
+
+From Claude Code run it with `dangerouslyDisableSandbox: true` -- Codex brings its own sandbox.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import threading
+import tomllib
+from pathlib import Path
+
+DEFAULT_MODEL = "gpt-6.3-astra"
+PROFILE = Path(".codex/cc-worker-ro.config.toml")
+CHATGPT_APP_CODEX = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"
+INPUT_TYPES = {
+    **dict.fromkeys((".wav", ".mp3", ".m4a", ".webm", ".ogg"), "localAudio"),
+    **dict.fromkeys((".png", ".jpg", ".jpeg", ".webp"), "localImage"),
+}
+VIDEO_HINT = "for video, extract the sound first: ffmpeg -i in.mov -vn -map_metadata -1 out.wav"
+
+
+def find_codex(model: str) -> str:
+    """Return the first installed Codex whose catalog says this model accepts audio."""
+    override = os.environ.get("CODEX_BIN")
+    for codex in [override] if override else [shutil.which("codex"), CHATGPT_APP_CODEX]:
+        if not codex or not os.access(codex, os.X_OK):
+            continue
+        try:
+            listing = subprocess.run([codex, "debug", "models"], capture_output=True, text=True, timeout=60)
+            models = json.loads(listing.stdout)["models"]
+        except (subprocess.TimeoutExpired, json.JSONDecodeError, KeyError):
+            continue
+        if any(m.get("slug") == model and "audio" in m.get("input_modalities", []) for m in models):
+            return codex
+    sys.exit(f"no installed Codex offers {model} with audio input; update Codex or set CODEX_BIN")
+
+
+class AppServer:
+    """One `codex app-server` child, spoken to in newline-delimited JSON-RPC."""
+
+    def __init__(self, codex: str, timeout: float) -> None:
+        self.process = subprocess.Popen(
+            [codex, "app-server"], text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE
+        )
+        self.timer = threading.Timer(timeout, self.process.kill)
+        self.timer.start()
+
+    def __enter__(self) -> AppServer:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.timer.cancel()
+        self.process.kill()
+        self.process.wait()
+
+    def send(self, message: dict) -> None:
+        try:
+            self.process.stdin.write(json.dumps(message) + "\n")
+            self.process.stdin.flush()
+        except BrokenPipeError:
+            sys.exit("codex app-server exited early")
+
+    def messages(self):
+        """Yield replies and notifications; decline anything the server asks us to approve."""
+        for line in self.process.stdout:
+            message = json.loads(line)
+            if "id" in message and "method" in message:
+                self.send({"id": message["id"], "error": {"code": -32000, "message": "declined"}})
+            else:
+                yield message
+        sys.exit("codex app-server stopped before answering (crashed, or ran past --timeout)")
+
+    def call(self, method: str, params: dict) -> dict:
+        self.send({"id": method, "method": method, "params": params})
+        for message in self.messages():
+            if message.get("id") == method:
+                return result_of(message)
+
+
+def result_of(reply: dict) -> dict:
+    if "error" in reply:
+        sys.exit(f"{reply['id']}: {reply['error'].get('message')}")
+    return reply["result"]
+
+
+def ask(server: AppServer, model: str, effort: str, profile: dict, inputs: list[dict]) -> str:
+    client = {"name": "codex-listen", "version": "1"}
+    server.call("initialize", {"clientInfo": client, "capabilities": {"experimentalApi": True}})
+    server.send({"method": "initialized"})
+    thread = server.call(
+        "thread/start",
+        {
+            "model": model,
+            "ephemeral": True,
+            "approvalPolicy": "never",
+            "config": profile,
+            "isolatedDynamicTools": True,
+            "environments": [],
+            "baseInstructions": "Answer the user from the attached audio and images.",
+            "developerInstructions": "",
+        },
+    )
+    # A Codex that does not know these fields ignores them silently, so check what it reports.
+    applied = {
+        "model": thread.get("model") == model,
+        "profile": (thread.get("activePermissionProfile") or {}).get("id") == profile["default_permissions"],
+        "isolation": thread.get("isolatedDynamicTools") is True,
+        "no environments": thread["thread"].get("environments") == [],
+        "no AGENTS.md": thread.get("instructionSources") == [],
+    }
+    if missing := [name for name, ok in applied.items() if not ok]:
+        sys.exit(f"refusing to send: Codex did not confirm {', '.join(missing)}")
+
+    turn = {"threadId": thread["thread"]["id"], "effort": effort, "input": inputs}
+    server.send({"id": "turn/start", "method": "turn/start", "params": turn})
+    answer = ""
+    for message in server.messages():
+        if message.get("id") == "turn/start":
+            result_of(message)
+        elif message.get("method") == "item/completed":
+            item = message["params"]["item"]
+            answer = item["text"] if item["type"] == "agentMessage" else answer
+        elif message.get("method") == "turn/completed":
+            done = message["params"]["turn"]
+            if done["status"] != "completed" or not answer.strip():
+                sys.exit(f"no answer (turn {done['status']}): {done.get('error')}")
+            return answer
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--out", type=Path, required=True, help="where to save the answer")
+    parser.add_argument("--model", default=DEFAULT_MODEL)
+    parser.add_argument("--effort", default="high")
+    parser.add_argument("--timeout", type=float, default=900, help="seconds before giving up")
+    parser.add_argument("spec", type=Path, help="prompt file")
+    parser.add_argument("media", type=Path, nargs="+", help="audio files, plus images if useful")
+    args = parser.parse_args()
+
+    inputs = [{"type": "text", "text": args.spec.read_text(encoding="utf-8")}]
+    for path in args.media:
+        kind = INPUT_TYPES.get(path.suffix.lower())
+        if not kind or not path.is_file():
+            parser.error(f"{path} is not an audio or image file ({VIDEO_HINT})")
+        inputs.append({"type": kind, "path": str(path.resolve())})
+    profile = tomllib.loads((Path.home() / PROFILE).read_text(encoding="utf-8"))
+
+    with AppServer(find_codex(args.model), args.timeout) as server:
+        answer = ask(server, args.model, args.effort, profile, inputs)
+    print(answer, flush=True)  # first, so a bad --out does not lose it
+    args.out.write_text(answer + "\n", encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
