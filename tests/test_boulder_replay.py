@@ -93,7 +93,7 @@ class Replay(unittest.TestCase):
                 return subprocess.run(args, cwd=tmp, check=check, capture_output=True, text=True)
 
             ff = ("ffmpeg", "-v", "error", "-f", "lavfi", "-i")
-            run(*ff, "color=blue:s=180x320:r=60000/1001:d=1", "silent.mp4")
+            run(*ff, "testsrc2=s=180x320:r=60000/1001:d=1", "silent.mp4")
             run(*ff, "sine=440:d=1", "score.wav")
             run(*ff, "color=black:s=180x320:r=30:d=1", "low.mp4")
             plan = {"moves": [[.2, .6, "tr", "換腳", "SWAP"]], "finish": .6,

@@ -83,9 +83,22 @@ class Ending(unittest.TestCase):
     def test_a_wrong_box_does_not_block_someone_moving_elsewhere(self):
         self.assertLess(self.held(self.climb(still=0), [(250, 20, 340, 200)]), .2)
 
-    def test_blank_ending_passes_without_asking_who_is_there(self):
-        with patch.object(check_ending, "find_people", side_effect=AssertionError):
-            self.assertEqual(check_ending.held(self.np.zeros((20, 640, 360), self.np.uint8))[0], 0)
+    def test_a_small_move_inside_the_box_is_enough(self):
+        def wave(picture, i):  # The hand is 2% of the box, but far less than 1% of the picture.
+            x = 130 + 40*(i % 2)
+            picture[300:320, x:x+20] = 255
+            return picture
+
+        self.assertLess(self.held(self.climb(change=wave), [self.BOX]), .2)
+
+    def test_an_ending_too_plain_to_follow_still_counts_as_held(self):
+        black = self.np.zeros((40, 640, 360), self.np.uint8)
+        text = black.copy()
+        for picture in text:
+            self.cv.putText(picture, "fin", (150, 320), 0, .6, 255, 1)
+        for name, pictures in (("black", black), ("one small word", text)):
+            with self.subTest(name):
+                self.assertGreaterEqual(self.held(pictures), 3.9)
 
     def test_card_may_hold_still_but_the_person_before_it_may_not(self):
         still, live = self.climb(), self.climb(still=0)
@@ -115,6 +128,8 @@ class Ending(unittest.TestCase):
             self.assertRegex(frozen.stdout, r"停住 (1\.[89]|2\.[01]) 秒")
             self.assertEqual(run("frozen.mp4", "--card", "1").returncode, 0)
             self.assertEqual(run("frozen.mp4", "--card", "2.5").returncode, 1)
+            for second in ("0", "nan", "4.5"):  # The film is three seconds long.
+                self.assertEqual(run("frozen.mp4", "--card", second).returncode, 2)
             self.assertEqual(run("missing.mp4").returncode, 2)
 
 

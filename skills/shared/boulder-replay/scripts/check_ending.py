@@ -32,6 +32,8 @@ function run([path]) {
 
 def tail(path, end=None):
     """Read the seconds before `end`, or before the end of the file, as small grey pictures."""
+    if end is not None and not end > 0:
+        raise ValueError("--card needs the second where the card starts")
     span = ["-sseof", f"-{SECONDS}"] if end is None else [
         "-ss", f"{max(0, end-SECONDS)}", "-t", f"{min(end, SECONDS)}"]
     raw = sp.check_output([
@@ -40,7 +42,10 @@ def tail(path, end=None):
         f":flags=area,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2,format=gray", "-f", "rawvideo", "-"])
     if not raw:
         raise ValueError(f"No pictures there in {path}")
-    return np.frombuffer(raw, np.uint8).reshape(-1, H, W)
+    pictures = np.frombuffer(raw, np.uint8).reshape(-1, H, W)
+    if end is not None and len(pictures) < (min(end, SECONDS)-.5)*RATE:
+        raise ValueError(f"{path} is over before second {end}")
+    return pictures
 
 
 def find_people(picture):
@@ -101,8 +106,8 @@ def held(pictures):
     after = (len(pictures)-1-last)/RATE
     now = level(pictures[last])
     points = cv.goodFeaturesToTrack(now, 250, .01, 9)
-    if points is None or len(points) < 12:  # Too plain to show anyone.
-        return 0, after, []
+    if points is None:  # Nothing to follow in a blank picture.
+        points = np.zeros((1, 1, 2), np.float32)
     people = find_people(pictures[last])
     limit = STILL_WITH_PERSON if people else STILL
     found, steps = points, 0
@@ -129,8 +134,8 @@ def problem(path, card=None):
         where = f"片尾倒數 {seconds+after:.1f} 秒起，畫面停住 {seconds:.1f} 秒"
         if people:
             return f"{where}，裡面有人。重剪，讓人一直動到最後。"
-        return (f"{where}。裡面有人就重剪，讓人一直動到最後。如果是字卡或空牆，"
-                "用 --card 加上它從第幾秒開始（Python 用 card=秒數），改查那之前的畫面。")
+        return (f"{where}。裡面有人就重剪，讓人一直動到最後。如果是字卡、感謝字幕、空牆或黑畫面，"
+                "用 --card 寫明它從第幾秒開始（Python 用 card=秒數），改查那之前的畫面。")
     if card is not None:
         seconds, after, _ = held(tail(path, card))
         if seconds >= HOLD:
@@ -143,11 +148,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("video", type=Path)
     parser.add_argument("--card", type=float, metavar="SECONDS",
-                        help="when the title card or empty wall at the end starts")
+                        help="When the title card or empty wall at the end starts")
     args = parser.parse_args()
     try:
         issue = problem(args.video, args.card)
-    except (OSError, ValueError, sp.CalledProcessError) as exc:
+    except sp.CalledProcessError:  # FFmpeg has already said why.
+        parser.error(f"Cannot read {args.video}")
+    except (OSError, ValueError) as exc:
         parser.error(str(exc))
     if issue:
         print(issue)
