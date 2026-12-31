@@ -45,6 +45,25 @@ codex exec -p cc-worker --skip-git-repo-check \
   每個模型支援的等級不同，以 `~/.codex/models_cache.json` 為準。
   其他看 `codex exec --help`。
 
+## 聽聲音（GPT-6.3 Astra）
+
+`codex exec` 收不到聲音：`-i clip.wav` 會被默默丟掉，模型只看得到文字（2026-12-31，`codex-cli 0.180.0-alpha.5.1`）。
+要聽寫、認台詞或試聽混音，用這支腳本。它改走 `codex app-server`，把音檔直接附在訊息裡：
+
+```bash
+~/.claude/skills/delegate/scripts/codex-listen --out /abs/answer.md /abs/spec.md /abs/clip.wav
+```
+
+- 聲音會送到 OpenAI，錄音裡常有別人的聲音。先確認使用者同意把這一段交給 Codex。
+- 影片要先抽出聲音：`ffmpeg -i in.mov -vn -map_metadata -1 clip.wav`。要認台詞就用沒加配樂的原片；
+  嘴型或畫面幫得上忙，再截幾張圖一起附。
+- 這個對話不帶任何工具、連接器和 `AGENTS.md`，模型只看得到 spec 和附檔，背景都要寫進 spec。
+- 腳本會自己找聽得到聲音的 Codex。Homebrew 版可能太舊、看不到這個模型，這時會用 ChatGPT.app 內建的那一份。
+- 人聲小或現場吵，除了整段，再附幾段只含那句話的短檔：切掉低頻噪音、把音量拉齊，另給一份放慢的。
+- 重要的句子至少聽兩次。每次都是新對話，別把前一次的答案寫進 spec，也別暗示你猜的內容。兩次對不上，
+  就請它列出最可能的三種聽法、各有幾成把握；還是沒把握就留白，交給使用者認。
+- 它給的秒數不夠準。要對字幕，自己看波形或頻譜校正。
+
 ## 眉角
 
 有日期的觀察紀錄，會影響委派。哪一條不再成立就刪掉。TUI／app 的怪癖
