@@ -81,6 +81,29 @@ class DolbyVision(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "frame 1"):
                 self.dv.check_frames(Path("output.mp4"), 0, 2)
 
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "needs FFmpeg")
+    def test_key_frames_are_closed_and_stop_at_the_card(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for card in (None, 2.2):
+                options = self.dv.encoder(card)
+                at = options.index("-dolbyvision")
+                del options[at:at+2]  # A synthetic picture has no Dolby Vision data to carry.
+                film = f"{tmp}/{card}.mp4"
+                # The cut to plain red at frame 270 would normally earn a key frame.
+                subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i",
+                                "testsrc2=s=128x128:r=60:d=6,"
+                                "drawbox=c=red:t=fill:enable='gte(t,4.5)'",
+                                *options, film], check=True)
+                packets = subprocess.check_output([
+                    "ffprobe", "-v", "error", "-show_entries", "packet=pts_time,flags",
+                    "-of", "csv=p=0", film], text=True).splitlines()
+                keys = [round(float(p.split(",")[0])*60) for p in packets if "K" in p]
+                self.assertEqual(keys, [0, 120, 240, 270] if card is None else [0, 120, 132])
+                # HEVC marks the key frame of an open GOP as unit type 21.
+                self.assertEqual(subprocess.check_output([
+                    "ffmpeg", "-v", "error", "-i", film, "-c", "copy", "-bsf:v",
+                    "hevc_mp4toannexb,filter_units=pass_types=21", "-f", "hevc", "-"]), b"")
+
 
 @unittest.skipUnless(all(shutil.which(x) for x in ("ffmpeg", "ffprobe", "fc-match"))
                      and importlib.util.find_spec("PIL"),

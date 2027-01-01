@@ -2,14 +2,32 @@
 import subprocess as sp
 
 HLG = "arib-std-b67"
-ENCODER = [
-    "-c:v", "libx265", "-preset", "veryfast", "-crf", "18",
-    "-maxrate", "19M", "-bufsize", "20M", "-pix_fmt", "yuv420p10le",
-    "-color_primaries", "bt2020", "-colorspace", "bt2020nc",
-    "-color_trc", HLG, "-color_range", "tv", "-tag:v", "hvc1",
-    "-x265-params", "log-level=error:pools=none:frame-threads=4:info=0:keyint=120",
-    "-dolbyvision", "1", "-strict", "unofficial",
-]
+
+
+def encoder(card=None):
+    """Options for a 60 fps export. `card` is the second where credits or a title card start.
+
+    Photos on an iPhone flashed the opening picture at a key frame inside the credits, and no
+    check on a Mac could see it. Closed GOPs and no key frame after the credits start fixed it.
+    They were only tried together, so look at it on an iPhone before dropping either.
+    """
+    keyint, forced = 120, []
+    if card is not None:
+        start = round(card*60)
+        # -1 leaves every key frame after the first to -force_key_frames, even at a hard cut.
+        keyint, forced = -1, ["-forced-idr", "1", "-force_key_frames",
+                              f"expr:not(mod(n,120))*lt(n,{start})+eq(n,{start})"]
+    return [
+        "-c:v", "libx265", "-preset", "veryfast", "-crf", "18",
+        "-maxrate", "19M", "-bufsize", "20M", "-pix_fmt", "yuv420p10le",
+        "-color_primaries", "bt2020", "-colorspace", "bt2020nc",
+        "-color_trc", HLG, "-color_range", "tv", "-tag:v", "hvc1",
+        "-x265-params", f"log-level=error:pools=none:frame-threads=4:info=0:open-gop=0:keyint={keyint}",
+        *forced, "-dolbyvision", "1", "-strict", "unofficial",
+    ]
+
+
+ENCODER = encoder()  # Scripts of finished films import this name.
 
 
 def side_data(stream, kind):

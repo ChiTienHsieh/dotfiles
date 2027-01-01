@@ -203,7 +203,7 @@ def overlays(plan, language, frames, palette=SDR):
         yield data
 
 
-def render(source, mix, target, plan, lang, frames, source_video, preserve):
+def render(source, mix, target, plan, lang, frames, source_video, preserve, card=None):
     stream = source_video["index"]
     tone = ""
     graphics = ""
@@ -211,7 +211,7 @@ def render(source, mix, target, plan, lang, frames, source_video, preserve):
     if preserve:
         graphics = "format=gbrap16le,zscale=matrix=bt2020nc:range=tv,format=yuva420p10le,"
         overlay += ":format=yuv420p10"
-        encoder = dolby.ENCODER
+        encoder = dolby.encoder(card)
     else:
         hdr = source_video.get("color_transfer")
         if hdr in ("smpte2084", dolby.HLG):
@@ -294,7 +294,7 @@ if __name__ == "__main__":
         mix_audio(args.source, args.score, mix, plan, seconds, offset)
         for lang in languages:
             render(args.source, mix, Path(tmp)/f"{lang}.mp4", plan, lang,
-                   round(seconds*FPS), video, preserve)
+                   round(seconds*FPS), video, preserve, args.card)
         for lang in languages:
             target = args.out.with_name(f"{args.out.name}-{lang}.mp4")
             target.hardlink_to(Path(tmp)/f"{lang}.mp4")
